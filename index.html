@@ -1,0 +1,1310 @@
+```html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ريال 24 - جدول المباريات والبث المباشر</title>
+  <!-- Google Font: Cairo -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- HLS.js for .m3u8 live streams -->
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            cairo: ['Cairo', 'system-ui', 'sans-serif']
+          },
+          colors: {
+            brandGreen: '#00a859',
+            brandGreenDark: '#008a49',
+            brandNavy: '#0f172a',
+            brandNavySoft: '#1e293b',
+            pageBg: '#f4f6f9'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+      background-color: #f4f6f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .live-dot {
+      animation: pulseDot 1.4s infinite ease-in-out;
+    }
+    .modal-backdrop {
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Admin Top Bar (Strictly hidden unless Admin Mode is unlocked) -->
+  <div id="adminBar" class="hidden sticky top-0 z-50 bg-brandNavy text-white border-b border-emerald-500/40 shadow-md">
+    <div class="max-w-4xl mx-auto px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2 font-bold text-emerald-400">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 live-dot"></span>
+        <span>وضع الأدمن مفعّل</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="openPlayerSettingsBtn" type="button" class="bg-brandGreen hover:bg-brandGreenDark text-white font-bold px-3 py-1.5 rounded-full transition cursor-pointer">
+          إعدادات المشغل والإعلانات
+        </button>
+        <button id="openChangePinBtn" type="button" class="bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold px-3 py-1.5 rounded-full transition cursor-pointer">
+          تغيير الرمز
+        </button>
+        <button id="logoutAdminBtn" type="button" class="bg-red-600 hover:bg-red-700 text-white font-bold px-3 py-1.5 rounded-full transition cursor-pointer">
+          خروج
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="bg-brandNavy text-white shadow-lg">
+    <div class="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between gap-3">
+      <!-- Tapping this brand title 5 times quickly unlocks hidden Admin Mode -->
+      <div id="brandSecretTrigger" class="flex items-center gap-3 cursor-pointer select-none" title="ريال 24">
+        <div class="w-11 h-11 rounded-2xl bg-brandGreen flex items-center justify-center shadow-lg shadow-emerald-600/30 shrink-0">
+          <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+            <path d="M2 12h20"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-black tracking-tight leading-none">
+            ريال <span class="text-brandGreen">24</span>
+          </h1>
+          <p class="text-[11px] sm:text-xs text-slate-300 font-semibold mt-1">
+            جدول المباريات والبث المباشر
+          </p>
+        </div>
+      </div>
+
+      <!-- Sync Status Badge -->
+      <div class="flex flex-col items-end gap-1">
+        <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 bg-slate-800 text-emerald-300 text-[11px] font-bold px-3 py-1 rounded-full border border-slate-700">
+          <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="syncStatusText">جارٍ التحديث...</span>
+        </span>
+        <span id="countdownText" class="text-[10px] text-slate-400 font-semibold tabular-nums">تحديث تلقائي خلال: 60ث</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== PAGE 1: SCHEDULE VIEW ==================== -->
+  <main id="scheduleView" class="w-full max-w-3xl mx-auto px-3 sm:px-4 py-4 sm:py-6 flex-1 space-y-4">
+    <!-- Date Tabs & Manual Sync Bar -->
+    <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-3 space-y-3">
+      <div class="grid grid-cols-3 gap-2 bg-slate-100 p-1.5 rounded-2xl">
+        <button type="button" data-day="yesterday" class="day-tab py-2.5 px-2 rounded-xl font-extrabold text-sm transition cursor-pointer text-slate-600 hover:text-brandNavy">
+          أمس
+        </button>
+        <button type="button" data-day="today" class="day-tab py-2.5 px-2 rounded-xl font-extrabold text-sm transition cursor-pointer bg-brandGreen text-white shadow-md shadow-emerald-500/20">
+          اليوم
+        </button>
+        <button type="button" data-day="tomorrow" class="day-tab py-2.5 px-2 rounded-xl font-extrabold text-sm transition cursor-pointer text-slate-600 hover:text-brandNavy">
+          غداً
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+        <div id="matchCountText" class="text-xs font-bold text-slate-600">
+          جاري تجهيز المباريات...
+        </div>
+        <button id="syncNowBtn" type="button" class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-brandNavy font-bold text-xs px-3.5 py-2 rounded-xl transition active:scale-95 cursor-pointer">
+          <svg id="syncIcon" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+            <path d="M16 16h5v5"></path>
+          </svg>
+          <span>مزامنة الآن</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Matches Container -->
+    <div id="matchesContainer" class="space-y-4"></div>
+  </main>
+
+  <!-- ==================== PAGE 2: DEDICATED PLAYER VIEW ==================== -->
+  <section id="playerView" class="hidden w-full max-w-4xl mx-auto px-3 sm:px-4 py-4 sm:py-6 flex-1 space-y-4">
+    <!-- Top Player Navigation & Match Header -->
+    <div class="bg-brandNavy text-white rounded-3xl p-4 shadow-lg space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <button id="backToScheduleBtn" type="button" class="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs sm:text-sm px-4 py-2 rounded-full transition active:scale-95 cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+          <span>العودة لجدول المباريات</span>
+        </button>
+        <div class="flex items-center gap-2 text-xs">
+          <span id="playerLeagueBadge" class="bg-slate-800 text-emerald-400 font-bold px-3 py-1 rounded-full"></span>
+          <span id="playerTimeBadge" class="bg-slate-800 text-slate-200 font-bold px-3 py-1 rounded-full tabular-nums"></span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 items-center text-center gap-2 pt-3 border-t border-slate-800">
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-2">
+          <div id="playerTeam1Logo" class="w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center shrink-0"></div>
+          <span id="playerTeam1Name" class="font-extrabold text-xs sm:text-sm text-white leading-tight"></span>
+        </div>
+        <div class="flex flex-col items-center gap-1">
+          <span id="playerScoreText" class="text-xl sm:text-2xl font-black text-white tabular-nums tracking-wider">VS</span>
+          <span id="playerStatusBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300"></span>
+        </div>
+        <div class="flex flex-col sm:flex-row-reverse items-center justify-center gap-2">
+          <div id="playerTeam2Logo" class="w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center shrink-0"></div>
+          <span id="playerTeam2Name" class="font-extrabold text-xs sm:text-sm text-white leading-tight"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ad Slot ABOVE the Player -->
+    <div id="adTopContainer" class="hidden w-full rounded-2xl overflow-hidden bg-white border border-slate-200 shadow-sm text-center p-2"></div>
+
+    <!-- Responsive 16:9 Video Player Stage -->
+    <div id="playerStage" class="relative w-full aspect-video bg-black rounded-3xl overflow-hidden shadow-2xl border border-slate-800">
+      <div id="playerMediaMount" class="w-full h-full"></div>
+
+      <!-- Inside-Player Overlay Bar: Brand Watermark Text & Social Media Links -->
+      <div id="playerOverlayBar" class="hidden absolute top-0 inset-x-0 z-20 p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2 bg-gradient-to-b from-black/80 via-black/40 to-transparent pointer-events-none">
+        <div id="playerWatermarkDisplay" class="inline-flex items-center gap-1.5 bg-black/60 backdrop-blur-sm text-white text-[11px] sm:text-xs font-extrabold px-3 py-1 rounded-full border border-white/15"></div>
+        <div id="playerSocialLinksDisplay" class="flex flex-wrap items-center gap-1.5 pointer-events-auto"></div>
+      </div>
+
+      <!-- Dismissible Ad Slot INSIDE the Player -->
+      <div id="adInsideWrapper" class="hidden absolute bottom-12 sm:bottom-14 left-1/2 -translate-x-1/2 z-30 w-[92%] sm:w-[78%] max-w-lg bg-slate-900/95 backdrop-blur-md text-white rounded-2xl border border-white/20 shadow-2xl p-2.5">
+        <button id="closeInsideAdBtn" type="button" class="absolute -top-3 -left-2 bg-red-600 hover:bg-red-700 text-white text-[10px] font-bold px-2.5 py-1 rounded-full shadow-lg cursor-pointer transition">
+          إغلاق ✕
+        </button>
+        <div id="adInsideContent" class="w-full text-center text-xs font-semibold overflow-hidden rounded-xl"></div>
+      </div>
+    </div>
+
+    <!-- Player Controls Bar -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-3 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+      <div class="flex items-center gap-2 text-xs font-bold text-slate-600">
+        <span class="w-2.5 h-2.5 rounded-full bg-brandGreen live-dot"></span>
+        <span>مشغل ريال 24 المباشر</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="refreshPlayerBtn" type="button" class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-brandNavy font-bold px-3.5 py-2 rounded-xl text-xs transition active:scale-95 cursor-pointer">
+          <span>تحديث البث</span>
+        </button>
+        <button id="fullscreenPlayerBtn" type="button" class="inline-flex items-center gap-1.5 bg-brandNavy hover:bg-brandNavySoft text-white font-bold px-3.5 py-2 rounded-xl text-xs transition active:scale-95 cursor-pointer">
+          <span>ملء الشاشة</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Ad Slot BELOW the Player -->
+    <div id="adBottomContainer" class="hidden w-full rounded-2xl overflow-hidden bg-white border border-slate-200 shadow-sm text-center p-2"></div>
+  </section>
+
+  <!-- Footer with subtle hidden Admin Lock Trigger -->
+  <footer class="mt-auto py-5 text-center text-xs text-slate-500 font-semibold">
+    <div class="max-w-3xl mx-auto px-4 flex items-center justify-center gap-2">
+      <span>جميع الحقوق محفوظة © ريال 24</span>
+      <button id="footerAdminLockBtn" type="button" class="text-slate-300 hover:text-slate-500 transition p-1 cursor-pointer" title="إدارة">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+      </button>
+    </div>
+  </footer>
+
+  <!-- ==================== MODAL: MATCH DETAILS / STREAM ==================== -->
+  <div id="detailsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-slate-900/60 modal-backdrop">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden">
+      <div class="bg-brandNavy text-white px-5 py-4 flex items-center justify-between">
+        <span id="modalLeagueName" class="font-extrabold text-sm text-emerald-400"></span>
+        <button id="closeDetailsBtn" type="button" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center transition cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-5">
+        <!-- Matchup Summary -->
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100">
+          <div class="flex items-center justify-between text-xs font-bold text-slate-500 mb-3">
+            <span id="modalChannel" class="bg-white border border-slate-200 px-2.5 py-1 rounded-full"></span>
+            <span id="modalTime" class="bg-white border border-slate-200 px-2.5 py-1 rounded-full tabular-nums"></span>
+          </div>
+          <div class="grid grid-cols-3 items-center text-center gap-2">
+            <div class="flex flex-col items-center gap-2">
+              <div id="modalLogo1" class="w-12 h-12 flex items-center justify-center"></div>
+              <span id="modalTeam1" class="font-extrabold text-xs sm:text-sm text-brandNavy leading-tight"></span>
+            </div>
+            <div class="flex flex-col items-center gap-1">
+              <span id="modalScore" class="text-2xl font-black text-brandNavy tabular-nums">VS</span>
+              <span id="modalStatusBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full"></span>
+            </div>
+            <div class="flex flex-col items-center gap-2">
+              <div id="modalLogo2" class="w-12 h-12 flex items-center justify-center"></div>
+              <span id="modalTeam2" class="font-extrabold text-xs sm:text-sm text-brandNavy leading-tight"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Viewer Message (when no stream URL exists) -->
+        <div id="viewerNoStreamBox" class="hidden text-center bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-1.5">
+          <p class="font-extrabold text-sm text-brandNavy">سيتم إضافة رابط البث المباشر قريباً قبل انطلاق المباراة</p>
+          <p class="text-xs text-slate-500 font-semibold">تابعنا وقم بتحديث الصفحة قبل بداية اللقاء</p>
+        </div>
+
+        <!-- Stream Action Box (Shown when stream exists) -->
+        <div id="streamAvailableBox" class="hidden space-y-2.5">
+          <button id="openPlayerFromModalBtn" type="button" class="w-full inline-flex items-center justify-center gap-2 bg-brandGreen hover:bg-brandGreenDark text-white font-extrabold py-3.5 px-5 rounded-2xl shadow-lg shadow-emerald-500/25 transition active:scale-[0.98] cursor-pointer">
+            <span>مشاهدة البث المباشر</span>
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+          </button>
+          <div class="flex items-center gap-2">
+            <a id="openExternalStreamBtn" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 text-center bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold py-2.5 px-3 rounded-xl text-xs transition">
+              فتح في تبويب جديد
+            </a>
+            <button id="copyStreamBtn" type="button" class="flex-1 bg-slate-100 hover:bg-slate-200 text-brandNavy font-bold py-2.5 px-3 rounded-xl text-xs transition cursor-pointer">
+              نسخ الرابط
+            </button>
+            <button id="deleteStreamBtn" type="button" class="hidden bg-red-50 hover:bg-red-100 text-red-600 font-bold py-2.5 px-3 rounded-xl text-xs transition cursor-pointer">
+              حذف
+            </button>
+          </div>
+        </div>
+
+        <!-- Admin-Only Stream Editor Box -->
+        <div id="adminStreamEditorBox" class="hidden bg-slate-50 border border-emerald-200 rounded-2xl p-4 space-y-3">
+          <label for="adminStreamInput" class="block text-xs font-extrabold text-brandNavy">
+            إضافة / تعديل رابط البث المباشر (خاص بالأدمن):
+          </label>
+          <input type="url" id="adminStreamInput" dir="ltr" placeholder="https://example.com/live.m3u8" class="w-full text-left bg-white border border-slate-300 focus:border-brandGreen rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+          <button id="saveAdminStreamBtn" type="button" class="w-full bg-brandNavy hover:bg-brandNavySoft text-white font-bold py-3 rounded-xl text-sm transition active:scale-[0.98] cursor-pointer">
+            حفظ الرابط
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+          <span id="modalMatchIdAdmin" class="hidden text-slate-400 font-mono"></span>
+          <button id="closeDetailsFooterBtn" type="button" class="mr-auto font-bold text-slate-500 hover:text-brandNavy px-3 py-1.5 rounded-lg cursor-pointer">
+            إغلاق
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADMIN PIN LOGIN ==================== -->
+  <div id="pinModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-slate-900/60 modal-backdrop">
+    <div class="bg-white w-full max-w-xs rounded-3xl shadow-2xl overflow-hidden">
+      <div class="bg-brandNavy text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="font-bold text-sm">دخول الأدمن</h3>
+        <button id="closePinBtn" type="button" class="w-7 h-7 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+      <form id="pinForm" class="p-5 space-y-4">
+        <div>
+          <label for="pinInput" class="block text-xs font-bold text-slate-700 mb-1.5">أدخل الرمز السري:</label>
+          <input type="password" id="pinInput" inputmode="numeric" placeholder="••••" class="w-full text-center tracking-widest font-black text-lg bg-slate-50 border border-slate-300 focus:border-brandGreen rounded-xl px-3 py-2.5 outline-none" />
+        </div>
+        <button type="submit" class="w-full bg-brandGreen hover:bg-brandGreenDark text-white font-bold py-2.5 rounded-xl text-sm shadow transition cursor-pointer">
+          تفعيل وضع الأدمن
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CHANGE ADMIN PIN ==================== -->
+  <div id="changePinModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-slate-900/60 modal-backdrop">
+    <div class="bg-white w-full max-w-xs rounded-3xl shadow-2xl overflow-hidden">
+      <div class="bg-brandNavy text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="font-bold text-sm">تغيير الرمز السري</h3>
+        <button id="closeChangePinBtn" type="button" class="w-7 h-7 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+      <form id="changePinForm" class="p-5 space-y-4">
+        <div>
+          <label for="newPinInput" class="block text-xs font-bold text-slate-700 mb-1.5">الرمز السري الجديد:</label>
+          <input type="text" id="newPinInput" inputmode="numeric" placeholder="مثال: 2026" class="w-full text-center tracking-widest font-black text-lg bg-slate-50 border border-slate-300 focus:border-brandGreen rounded-xl px-3 py-2.5 outline-none" />
+        </div>
+        <button type="submit" class="w-full bg-brandGreen hover:bg-brandGreenDark text-white font-bold py-2.5 rounded-xl text-sm shadow transition cursor-pointer">
+          حفظ الرمز الجديد
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PLAYER ADS & SOCIAL SETTINGS (ADMIN) ==================== -->
+  <div id="playerSettingsModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-3 sm:p-4 bg-slate-900/60 modal-backdrop">
+    <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="bg-brandNavy text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="font-bold text-sm sm:text-base">إعدادات المشغل والإعلانات والسوشال ميديا</h3>
+        <button id="closePlayerSettingsBtn" type="button" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+      <form id="playerSettingsForm" class="p-5 overflow-y-auto space-y-4">
+        <div>
+          <label for="settingWatermark" class="block text-xs font-bold text-slate-700 mb-1">النص الظاهر داخل المشغل (العلامة المائية):</label>
+          <input type="text" id="settingWatermark" placeholder="مثال: بث مباشر عبر ريال 24" class="w-full bg-slate-50 border border-slate-200 focus:border-brandGreen rounded-xl px-3 py-2 text-sm outline-none" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="settingTelegram" class="block text-xs font-bold text-slate-700 mb-1">رابط تيليجرام:</label>
+            <input type="url" id="settingTelegram" dir="ltr" placeholder="https://t.me/..." class="w-full text-left bg-slate-50 border border-slate-200 focus:border-brandGreen rounded-xl px-3 py-2 text-xs outline-none" />
+          </div>
+          <div>
+            <label for="settingFacebook" class="block text-xs font-bold text-slate-700 mb-1">رابط فيسبوك:</label>
+            <input type="url" id="settingFacebook" dir="ltr" placeholder="https://facebook.com/..." class="w-full text-left bg-slate-50 border border-slate-200 focus:border-brandGreen rounded-xl px-3 py-2 text-xs outline-none" />
+          </div>
+          <div>
+            <label for="settingYoutube" class="block text-xs font-bold text-slate-700 mb-1">رابط يوتيوب:</label>
+            <input type="url" id="settingYoutube" dir="ltr" placeholder="https://youtube.com/..." class="w-full text-left bg-slate-50 border border-slate-200 focus:border-brandGreen rounded-xl px-3 py-2 text-xs outline-none" />
+          </div>
+          <div>
+            <label for="settingSocialX" class="block text-xs font-bold text-slate-700 mb-1">رابط إنستغرام / X:</label>
+            <input type="url" id="settingSocialX" dir="ltr" placeholder="https://x.com/..." class="w-full text-left bg-slate-50 border border-slate-200 focus:border-brandGreen rounded-xl px-3 py-2 text-xs outline-none" />
+          </div>
+        </div>
+        <div>
+          <label for="settingAdTop" class="block text-xs font-bold text-slate-700 mb-1">إعلان أعلى المشغل (رابط صورة، HTML، أو نص):</label>
+          <textarea id="settingAdTop" rows="2" dir="ltr" placeholder="https://example.com/banner.jpg" class="w-full text-left bg-slate-50 border border-slate-200 focus:border-brandGreen rounded-xl px-3 py-2 text-xs outline-none"></textarea>
+        </div>
+        <div>
+          <label for="settingAdInside" class="block text-xs font-bold text-slate-700 mb-1">إعلان داخل المشغل (رابط صورة، HTML، أو نص):</label>
+          <textarea id="settingAdInside" rows="2" dir="ltr" placeholder="https://example.com/ad.jpg" class="w-full text-left bg-slate-50 border border-slate-200 focus:border-brandGreen rounded-xl px-3 py-2 text-xs outline-none"></textarea>
+        </div>
+        <div>
+          <label for="settingAdBottom" class="block text-xs font-bold text-slate-700 mb-1">إعلان أسفل المشغل (رابط صورة، HTML، أو نص):</label>
+          <textarea id="settingAdBottom" rows="2" dir="ltr" placeholder="https://example.com/banner2.jpg" class="w-full text-left bg-slate-50 border border-slate-200 focus:border-brandGreen rounded-xl px-3 py-2 text-xs outline-none"></textarea>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" id="cancelPlayerSettingsBtn" class="text-xs font-bold text-slate-500 hover:text-brandNavy px-3 py-2 rounded-xl cursor-pointer">إلغاء</button>
+          <button type="submit" class="bg-brandGreen hover:bg-brandGreenDark text-white font-bold px-5 py-2.5 rounded-xl text-sm shadow transition cursor-pointer">حفظ الإعدادات</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] hidden bg-brandNavy text-white text-xs sm:text-sm font-bold px-5 py-2.5 rounded-full shadow-2xl border border-slate-700"></div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      'use strict';
+
+      // -------------------- CONSTANTS & STATE --------------------
+      var STORAGE_STREAMS = 'real24_streams_map_v1';
+      var STORAGE_PIN = 'real24_admin_pin_v1';
+      var STORAGE_ADMIN_ACTIVE = 'real24_admin_active_v1';
+      var STORAGE_PLAYER_SETTINGS = 'real24_player_settings_v1';
+      var DEFAULT_PIN = '2026';
+
+      var LEAGUES = [
+        { code: 'eng.1', name: 'الدوري الإنجليزي' },
+        { code: 'esp.1', name: 'الدوري الإسباني' },
+        { code: 'ita.1', name: 'الدوري الإيطالي' },
+        { code: 'ger.1', name: 'الدوري الألماني' },
+        { code: 'fra.1', name: 'الدوري الفرنسي' },
+        { code: 'uefa.champions', name: 'دوري أبطال أوروبا' },
+        { code: 'uefa.europa', name: 'الدوري الأوروبي' },
+        { code: 'caf.champions', name: 'دوري أبطال أفريقيا' },
+        { code: 'ksa.1', name: 'الدوري السعودي' },
+        { code: 'egy.1', name: 'الدوري المصري' }
+      ];
+
+      var TEAM_NAME_AR = {
+        'Real Madrid': 'ريال مدريد',
+        'Barcelona': 'برشلونة',
+        'Atletico Madrid': 'أتلتيكو مدريد',
+        'Atlético Madrid': 'أتلتيكو مدريد',
+        'Sevilla': 'إشبيلية',
+        'Liverpool': 'ليفربول',
+        'Arsenal': 'أرسنال',
+        'Manchester City': 'مانشستر سيتي',
+        'Manchester United': 'مانشستر يونايتد',
+        'Chelsea': 'تشيلسي',
+        'Tottenham Hotspur': 'توتنهام',
+        'Tottenham': 'توتنهام',
+        'Newcastle United': 'نيوكاسل يونايتد',
+        'Newcastle': 'نيوكاسل يونايتد',
+        'Aston Villa': 'أستون فيلا',
+        'Brentford': 'برينتفورد',
+        'Bayern Munich': 'بايرن ميونخ',
+        'Borussia Dortmund': 'بوروسيا دورتموند',
+        'Paris Saint-Germain': 'باريس سان جيرمان',
+        'PSG': 'باريس سان جيرمان',
+        'Juventus': 'يوفنتوس',
+        'AC Milan': 'ميلان',
+        'Inter Milan': 'إنتر ميلان',
+        'Napoli': 'نابولي',
+        'AS Roma': 'روما',
+        'Al Hilal': 'الهلال',
+        'Al Nassr': 'النصر',
+        'Al Ittihad': 'الاتحاد',
+        'Al Ahli': 'الأهلي',
+        'Al Ahly': 'الأهلي',
+        'Zamalek': 'الزمالك',
+        'Pyramids': 'بيراميدز',
+        'Al Hilal Omdurman': 'الهلال السوداني',
+        'Wydad Casablanca': 'الوداد الرياضي',
+        'Raja Casablanca': 'الرجاء الرياضي',
+        'Esperance de Tunis': 'الترجي التونسي',
+        'Mamelodi Sundowns': 'ماميلودي صنداونز',
+        'TP Mazembe': 'مازيمبي',
+        'Orlando Pirates': 'أورلاندو بايرتس',
+        'CR Belouizdad': 'شباب بلوزداد',
+        'MC Alger': 'مولودية الجزائر',
+        'Young Africans': 'يانغ أفريكانز',
+        'Simba SC': 'سيمبا',
+        'RS Berkane': 'نهضة بركان'
+      };
+
+      var FALLBACK_DATA = {
+        yesterday: [
+          { id: 'fb_y1', league: 'الدوري الإسباني', team1: 'برشلونة', team2: 'أتلتيكو مدريد', logo1: 'https://a.espncdn.com/i/teamlogos/soccer/500/83.png', logo2: 'https://a.espncdn.com/i/teamlogos/soccer/500/1068.png', time: '22:00', score: '2 - 1', status: 'finished', statusText: 'انتهت', channel: 'beIN Sports 1' },
+          { id: 'fb_y2', league: 'الدوري الإنجليزي', team1: 'تشيلسي', team2: 'توتنهام', logo1: 'https://a.espncdn.com/i/teamlogos/soccer/500/363.png', logo2: 'https://a.espncdn.com/i/teamlogos/soccer/500/367.png', time: '19:30', score: '1 - 1', status: 'finished', statusText: 'انتهت', channel: 'beIN Sports 2' }
+        ],
+        today: [
+          { id: 'fb_t1', league: 'الدوري الإسباني', team1: 'ريال مدريد', team2: 'إشبيلية', logo1: 'https://a.espncdn.com/i/teamlogos/soccer/500/86.png', logo2: 'https://a.espncdn.com/i/teamlogos/soccer/500/243.png', time: '22:00', score: '2 - 0', status: 'live', statusText: 'مباشر الآن • 64\'', channel: 'beIN Sports 1' },
+          { id: 'fb_t2', league: 'الدوري الإنجليزي', team1: 'ليفربول', team2: 'أرسنال', logo1: 'https://a.espncdn.com/i/teamlogos/soccer/500/364.png', logo2: 'https://a.espncdn.com/i/teamlogos/soccer/500/359.png', time: '20:30', score: '', status: 'upcoming', statusText: 'لم تبدأ', channel: 'beIN Sports 2' },
+          { id: 'fb_t3', league: 'دوري أبطال أوروبا', team1: 'باريس سان جيرمان', team2: 'بايرن ميونخ', logo1: 'https://a.espncdn.com/i/teamlogos/soccer/500/160.png', logo2: 'https://a.espncdn.com/i/teamlogos/soccer/500/132.png', time: '23:00', score: '', status: 'upcoming', statusText: 'لم تبدأ', channel: 'beIN Sports 3' },
+          { id: 'fb_t4', league: 'الدوري الإنجليزي', team1: 'مانشستر سيتي', team2: 'نيوكاسل يونايتد', logo1: 'https://a.espncdn.com/i/teamlogos/soccer/500/382.png', logo2: 'https://a.espncdn.com/i/teamlogos/soccer/500/361.png', time: '18:00', score: '', status: 'upcoming', statusText: 'لم تبدأ', channel: 'beIN Sports 1' },
+          { id: 'fb_t5', league: 'دوري أبطال أفريقيا', team1: 'الأهلي', team2: 'الترجي التونسي', logo1: '', logo2: '', time: '21:00', score: '', status: 'upcoming', statusText: 'لم تبدأ', channel: 'beIN Sports 6' }
+        ],
+        tomorrow: [
+          { id: 'fb_tm1', league: 'الدوري الإيطالي', team1: 'يوفنتوس', team2: 'إنتر ميلان', logo1: 'https://a.espncdn.com/i/teamlogos/soccer/500/111.png', logo2: 'https://a.espncdn.com/i/teamlogos/soccer/500/110.png', time: '21:45', score: '', status: 'upcoming', statusText: 'لم تبدأ', channel: 'AD Sports 1' },
+          { id: 'fb_tm2', league: 'الدوري السعودي', team1: 'الهلال', team2: 'النصر', logo1: 'https://a.espncdn.com/i/teamlogos/soccer/500/6737.png', logo2: 'https://a.espncdn.com/i/teamlogos/soccer/500/6736.png', time: '20:00', score: '', status: 'upcoming', statusText: 'لم تبدأ', channel: 'SSC 1' }
+        ]
+      };
+
+      var currentDay = 'today';
+      var matchesByDay = {
+        yesterday: FALLBACK_DATA.yesterday.slice(),
+        today: FALLBACK_DATA.today.slice(),
+        tomorrow: FALLBACK_DATA.tomorrow.slice()
+      };
+      var isAdmin = false;
+      var selectedMatchId = null;
+      var currentPlayerMatch = null;
+      var currentPlayerUrl = '';
+      var activeHls = null;
+      var countdownSec = 60;
+      var secretTapCount = 0;
+      var secretTapTimer = null;
+      var toastTimer = null;
+
+      // -------------------- SAFE HELPERS --------------------
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(msg) {
+        var el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.classList.add('hidden');
+        }, 2500);
+      }
+
+      function readJson(key, fallback) {
+        try {
+          var raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function writeJson(key, val) {
+        try {
+          localStorage.setItem(key, JSON.stringify(val));
+        } catch (e) { /* ignore storage errors */ }
+      }
+
+      function getSavedStreams() {
+        return readJson(STORAGE_STREAMS, {});
+      }
+
+      function saveStreamForMatch(matchId, url) {
+        var map = getSavedStreams();
+        if (url && url.trim()) {
+          map[matchId] = url.trim();
+        } else {
+          delete map[matchId];
+        }
+        writeJson(STORAGE_STREAMS, map);
+      }
+
+      function getAdminPin() {
+        try {
+          return localStorage.getItem(STORAGE_PIN) || DEFAULT_PIN;
+        } catch (e) {
+          return DEFAULT_PIN;
+        }
+      }
+
+      function setAdminPin(newPin) {
+        try {
+          localStorage.setItem(STORAGE_PIN, newPin);
+        } catch (e) { /* ignore */ }
+      }
+
+      function getPlayerSettings() {
+        var defaults = {
+          watermark: 'بث مباشر عبر ريال 24',
+          telegram: '',
+          facebook: '',
+          youtube: '',
+          socialX: '',
+          adTop: '',
+          adInside: '',
+          adBottom: ''
+        };
+        return Object.assign(defaults, readJson(STORAGE_PLAYER_SETTINGS, {}));
+      }
+
+      function setAdminMode(active) {
+        isAdmin = Boolean(active);
+        try {
+          localStorage.setItem(STORAGE_ADMIN_ACTIVE, isAdmin ? '1' : '0');
+        } catch (e) { /* ignore */ }
+        var bar = document.getElementById('adminBar');
+        if (bar) bar.classList.toggle('hidden', !isAdmin);
+        renderMatches();
+      }
+
+      function translateTeamName(engName) {
+        if (!engName) return '';
+        if (TEAM_NAME_AR[engName]) return TEAM_NAME_AR[engName];
+        return engName;
+      }
+
+      function formatEspnDate(offsetDays) {
+        var d = new Date();
+        d.setDate(d.getDate() + offsetDays);
+        var y = d.getFullYear();
+        var m = String(d.getMonth() + 1).padStart(2, '0');
+        var day = String(d.getDate()).padStart(2, '0');
+        return '' + y + m + day;
+      }
+
+      function formatLocalTime(isoStr) {
+        try {
+          var d = new Date(isoStr);
+          if (isNaN(d.getTime())) return '--:--';
+          return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+        } catch (e) {
+          return '--:--';
+        }
+      }
+
+      function createSvgShield(name, sizeClass) {
+        var div = document.createElement('div');
+        div.className = sizeClass + ' rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-brandNavy font-black text-xs shrink-0';
+        var initial = (name || '؟').trim().charAt(0);
+        div.textContent = initial;
+        return div;
+      }
+
+      function createLogoElement(name, url, sizeClass) {
+        if (!url) return createSvgShield(name, sizeClass);
+        var img = document.createElement('img');
+        img.src = url;
+        img.alt = name || '';
+        img.className = sizeClass + ' object-contain shrink-0';
+        img.loading = 'lazy';
+        img.addEventListener('error', function () {
+          if (img.parentNode) {
+            img.parentNode.replaceChild(createSvgShield(name, sizeClass), img);
+          }
+        });
+        return img;
+      }
+
+      function findMatchById(id) {
+        var days = ['today', 'yesterday', 'tomorrow'];
+        for (var i = 0; i < days.length; i++) {
+          var list = matchesByDay[days[i]] || [];
+          for (var j = 0; j < list.length; j++) {
+            if (list[j].id === id) return list[j];
+          }
+        }
+        return null;
+      }
+
+      // -------------------- RENDER SCHEDULE --------------------
+      function renderMatches() {
+        var container = document.getElementById('matchesContainer');
+        var countText = document.getElementById('matchCountText');
+        if (!container) return;
+
+        var list = matchesByDay[currentDay] || [];
+        var streams = getSavedStreams();
+        container.innerHTML = '';
+
+        if (countText) {
+          countText.textContent = 'عدد المباريات: ' + list.length;
+        }
+
+        if (list.length === 0) {
+          container.innerHTML = '<div class="bg-white rounded-3xl p-8 text-center text-slate-500 font-bold border border-slate-200">لا توجد مباريات متاحة لهذا اليوم حالياً</div>';
+          return;
+        }
+
+        // Group by league
+        var grouped = {};
+        var order = [];
+        list.forEach(function (m) {
+          if (!grouped[m.league]) {
+            grouped[m.league] = [];
+            order.push(m.league);
+          }
+          grouped[m.league].push(m);
+        });
+
+        order.forEach(function (leagueName) {
+          var section = document.createElement('section');
+          section.className = 'bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden';
+
+          var header = document.createElement('div');
+          header.className = 'bg-brandNavy text-white px-4 py-3 flex items-center justify-between';
+          header.innerHTML = '<h2 class="font-extrabold text-sm sm:text-base">' + escapeHtml(leagueName) + '</h2><span class="text-[11px] bg-slate-800 text-emerald-400 font-bold px-2.5 py-0.5 rounded-full">' + grouped[leagueName].length + ' مباريات</span>';
+          section.appendChild(header);
+
+          var listWrap = document.createElement('div');
+          listWrap.className = 'divide-y divide-slate-100';
+
+          grouped[leagueName].forEach(function (m) {
+            var hasStream = Boolean(streams[m.id]);
+            var card = document.createElement('div');
+            card.className = 'p-3.5 sm:p-4 hover:bg-emerald-50/40 transition cursor-pointer';
+            card.setAttribute('data-match-id', m.id);
+
+            var topRow = document.createElement('div');
+            topRow.className = 'flex items-center justify-between gap-2 mb-3';
+
+            var actionBtn = document.createElement('span');
+            if (hasStream) {
+              actionBtn.className = 'inline-flex items-center gap-1.5 bg-brandGreen text-white text-xs font-extrabold px-3.5 py-1.5 rounded-full shadow-sm';
+              actionBtn.textContent = 'مشاهدة البث';
+            } else {
+              actionBtn.className = 'inline-flex items-center gap-1.5 bg-brandNavy text-white text-xs font-bold px-3.5 py-1.5 rounded-full';
+              actionBtn.textContent = isAdmin ? 'إضافة رابط البث' : 'التفاصيل';
+            }
+            topRow.appendChild(actionBtn);
+
+            var metaRight = document.createElement('div');
+            metaRight.className = 'flex items-center gap-2 text-xs font-bold text-slate-500';
+            metaRight.innerHTML = '<span class="hidden sm:inline">' + escapeHtml(m.channel || '') + '</span><span class="text-brandNavy font-extrabold tabular-nums">' + escapeHtml(m.time) + '</span>';
+            topRow.appendChild(metaRight);
+            card.appendChild(topRow);
+
+            var grid = document.createElement('div');
+            grid.className = 'grid grid-cols-3 items-center text-center gap-2';
+
+            var t1 = document.createElement('div');
+            t1.className = 'flex flex-col items-center gap-1.5';
+            t1.appendChild(createLogoElement(m.team1, m.logo1, 'w-10 h-10 sm:w-12 sm:h-12'));
+            var t1Name = document.createElement('span');
+            t1Name.className = 'font-extrabold text-xs sm:text-sm text-brandNavy leading-tight';
+            t1Name.textContent = m.team1;
+            t1.appendChild(t1Name);
+
+            var center = document.createElement('div');
+            center.className = 'flex flex-col items-center gap-1';
+            var scoreEl = document.createElement('span');
+            scoreEl.className = 'text-lg sm:text-xl font-black text-brandNavy tabular-nums';
+            scoreEl.textContent = m.score ? m.score : 'VS';
+            center.appendChild(scoreEl);
+
+            var badge = document.createElement('span');
+            if (m.status === 'live') {
+              badge.className = 'inline-flex items-center gap-1 bg-red-50 text-red-600 border border-red-100 text-[10px] sm:text-[11px] font-extrabold px-2.5 py-0.5 rounded-full';
+              badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-red-500 live-dot"></span><span>' + escapeHtml(m.statusText || 'مباشر') + '</span>';
+            } else if (m.status === 'finished') {
+              badge.className = 'bg-slate-100 text-slate-600 text-[10px] sm:text-[11px] font-bold px-2.5 py-0.5 rounded-full';
+              badge.textContent = 'انتهت';
+            } else {
+              badge.className = 'bg-emerald-50 text-emerald-700 text-[10px] sm:text-[11px] font-bold px-2.5 py-0.5 rounded-full';
+              badge.textContent = 'لم تبدأ';
+            }
+            center.appendChild(badge);
+
+            var t2 = document.createElement('div');
+            t2.className = 'flex flex-col items-center gap-1.5';
+            t2.appendChild(createLogoElement(m.team2, m.logo2, 'w-10 h-10 sm:w-12 sm:h-12'));
+            var t2Name = document.createElement('span');
+            t2Name.className = 'font-extrabold text-xs sm:text-sm text-brandNavy leading-tight';
+            t2Name.textContent = m.team2;
+            t2.appendChild(t2Name);
+
+            grid.appendChild(t1);
+            grid.appendChild(center);
+            grid.appendChild(t2);
+            card.appendChild(grid);
+
+            card.addEventListener('click', function () {
+              handleMatchClick(m.id);
+            });
+
+            listWrap.appendChild(card);
+          });
+
+          section.appendChild(listWrap);
+          container.appendChild(section);
+        });
+      }
+
+      // -------------------- ESPN LIVE SYNC --------------------
+      function fetchDayFromEspn(dayKey) {
+        var offset = dayKey === 'yesterday' ? -1 : (dayKey === 'tomorrow' ? 1 : 0);
+        var dateStr = formatEspnDate(offset);
+        var syncDot = document.getElementById('syncStatusDot');
+        var syncText = document.getElementById('syncStatusText');
+        var syncIcon = document.getElementById('syncIcon');
+        if (syncIcon) syncIcon.classList.add('animate-spin');
+
+        var promises = LEAGUES.map(function (lg) {
+          var url = 'https://site.api.espn.com/apis/site/v2/sports/soccer/' + lg.code + '/scoreboard?dates=' + dateStr;
+          return fetch(url)
+            .then(function (res) {
+              if (!res.ok) throw new Error('HTTP ' + res.status);
+              return res.json();
+            })
+            .then(function (data) {
+              var events = (data && Array.isArray(data.events)) ? data.events : [];
+              return events.map(function (ev) {
+                var comp = (ev.competitions && ev.competitions[0]) ? ev.competitions[0] : {};
+                var competitors = Array.isArray(comp.competitors) ? comp.competitors : [];
+                var home = competitors.find(function (c) { return c.homeAway === 'home'; }) || competitors[0] || {};
+                var away = competitors.find(function (c) { return c.homeAway === 'away'; }) || competitors[1] || {};
+                var homeTeam = home.team || {};
+                var awayTeam = away.team || {};
+                var state = (ev.status && ev.status.type && ev.status.type.state) ? ev.status.type.state : 'pre';
+                var status = state === 'in' ? 'live' : (state === 'post' ? 'finished' : 'upcoming');
+                var scoreText = (status === 'live' || status === 'finished') ? ((home.score || '0') + ' - ' + (away.score || '0')) : '';
+                var detailText = (ev.status && ev.status.type && ev.status.type.shortDetail) ? ev.status.type.shortDetail : '';
+                var statusText = status === 'live' ? ('مباشر ' + detailText) : (status === 'finished' ? 'انتهت' : 'لم تبدأ');
+                var bcast = (comp.broadcasts && comp.broadcasts[0] && comp.broadcasts[0].names && comp.broadcasts[0].names[0]) ? comp.broadcasts[0].names[0] : '';
+
+                return {
+                  id: String(ev.id || (lg.code + '_' + (homeTeam.id || 'h') + '_' + (awayTeam.id || 'a'))),
+                  league: lg.name,
+                  team1: translateTeamName(homeTeam.shortDisplayName || homeTeam.displayName || 'فريق 1'),
+                  team2: translateTeamName(awayTeam.shortDisplayName || awayTeam.displayName || 'فريق 2'),
+                  logo1: homeTeam.logo || '',
+                  logo2: awayTeam.logo || '',
+                  time: formatLocalTime(ev.date),
+                  score: scoreText,
+                  status: status,
+                  statusText: statusText,
+                  channel: bcast
+                };
+              });
+            })
+            .catch(function () {
+              return [];
+            });
+        });
+
+        return Promise.all(promises)
+          .then(function (results) {
+            var merged = [];
+            results.forEach(function (arr) {
+              merged = merged.concat(arr);
+            });
+            if (merged.length > 0) {
+              matchesByDay[dayKey] = merged;
+              if (syncDot) syncDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+              if (syncText) syncText.textContent = 'متصل بـ ESPN (' + merged.length + ')';
+            } else {
+              if (syncDot) syncDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+              if (syncText) syncText.textContent = 'وضع محلي';
+            }
+            if (dayKey === currentDay) renderMatches();
+          })
+          .catch(function () {
+            if (syncDot) syncDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+            if (syncText) syncText.textContent = 'وضع محلي';
+            if (dayKey === currentDay) renderMatches();
+          })
+          .finally(function () {
+            if (syncIcon) syncIcon.classList.remove('animate-spin');
+          });
+      }
+
+      // -------------------- MATCH CLICK & MODAL --------------------
+      function handleMatchClick(matchId) {
+        var match = findMatchById(matchId);
+        if (!match) return;
+        selectedMatchId = matchId;
+        var streams = getSavedStreams();
+        var url = streams[matchId] || '';
+
+        // Regular viewer with existing stream -> open Player Page directly!
+        if (!isAdmin && url) {
+          openPlayerView(match, url);
+          return;
+        }
+        openDetailsModal(match, url);
+      }
+
+      function openDetailsModal(match, url) {
+        document.getElementById('modalLeagueName').textContent = match.league;
+        document.getElementById('modalChannel').textContent = match.channel || 'بث مباشر';
+        document.getElementById('modalTime').textContent = match.time;
+        document.getElementById('modalTeam1').textContent = match.team1;
+        document.getElementById('modalTeam2').textContent = match.team2;
+        document.getElementById('modalScore').textContent = match.score ? match.score : 'VS';
+
+        var l1 = document.getElementById('modalLogo1');
+        l1.innerHTML = '';
+        l1.appendChild(createLogoElement(match.team1, match.logo1, 'w-12 h-12'));
+        var l2 = document.getElementById('modalLogo2');
+        l2.innerHTML = '';
+        l2.appendChild(createLogoElement(match.team2, match.logo2, 'w-12 h-12'));
+
+        var badge = document.getElementById('modalStatusBadge');
+        if (match.status === 'live') {
+          badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-red-50 text-red-600';
+          badge.textContent = match.statusText || 'مباشر الآن';
+        } else if (match.status === 'finished') {
+          badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-600';
+          badge.textContent = 'انتهت';
+        } else {
+          badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700';
+          badge.textContent = 'لم تبدأ';
+        }
+
+        var hasUrl = Boolean(url && url.trim());
+        var viewerNoStreamBox = document.getElementById('viewerNoStreamBox');
+        var streamAvailableBox = document.getElementById('streamAvailableBox');
+        var adminEditorBox = document.getElementById('adminStreamEditorBox');
+        var deleteStreamBtn = document.getElementById('deleteStreamBtn');
+        var modalMatchIdAdmin = document.getElementById('modalMatchIdAdmin');
+
+        streamAvailableBox.classList.toggle('hidden', !hasUrl);
+        if (hasUrl) {
+          document.getElementById('openExternalStreamBtn').href = url;
+        }
+        viewerNoStreamBox.classList.toggle('hidden', hasUrl || isAdmin);
+        adminEditorBox.classList.toggle('hidden', !isAdmin);
+        deleteStreamBtn.classList.toggle('hidden', !(isAdmin && hasUrl));
+        modalMatchIdAdmin.classList.toggle('hidden', !isAdmin);
+        if (isAdmin) {
+          document.getElementById('adminStreamInput').value = url || '';
+          modalMatchIdAdmin.textContent = 'ID: ' + match.id;
+        }
+
+        var modal = document.getElementById('detailsModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeDetailsModal() {
+        var modal = document.getElementById('detailsModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      // -------------------- PLAYER VIEW (SECOND PAGE) --------------------
+      function destroyMedia() {
+        if (activeHls) {
+          try { activeHls.destroy(); } catch (e) { /* ignore */ }
+          activeHls = null;
+        }
+        var mount = document.getElementById('playerMediaMount');
+        if (mount) mount.innerHTML = '';
+      }
+
+      function mountStreamMedia(url) {
+        destroyMedia();
+        var mount = document.getElementById('playerMediaMount');
+        if (!mount || !url) return;
+
+        var isM3u8 = /\.m3u8(\?.*)?$/i.test(url);
+        var isDirect = /\.(mp4|webm|ogg)(\?.*)?$/i.test(url);
+
+        if (isM3u8 || isDirect) {
+          var video = document.createElement('video');
+          video.className = 'w-full h-full bg-black';
+          video.controls = true;
+          video.autoplay = true;
+          video.playsInline = true;
+          mount.appendChild(video);
+
+          if (isM3u8 && window.Hls && window.Hls.isSupported()) {
+            activeHls = new window.Hls();
+            activeHls.loadSource(url);
+            activeHls.attachMedia(video);
+          } else {
+            video.src = url;
+          }
+        } else {
+          var iframe = document.createElement('iframe');
+          iframe.src = url;
+          iframe.className = 'w-full h-full border-0 bg-black';
+          iframe.allowFullscreen = true;
+          iframe.setAttribute('allow', 'autoplay; encrypted-media; fullscreen; picture-in-picture');
+          mount.appendChild(iframe);
+        }
+      }
+
+      function renderAdSlot(el, raw, adminPlaceholder) {
+        var val = String(raw || '').trim();
+        if (!val) {
+          if (isAdmin && adminPlaceholder) {
+            el.innerHTML = '<div class="py-2 px-3 text-[11px] font-bold text-slate-400 border border-dashed border-slate-300 rounded-xl">' + escapeHtml(adminPlaceholder) + '</div>';
+            el.classList.remove('hidden');
+          } else {
+            el.innerHTML = '';
+            el.classList.add('hidden');
+          }
+          return;
+        }
+        if (/^https?:\/\/.+\.(png|jpg|jpeg|gif|webp)(\?.*)?$/i.test(val)) {
+          el.innerHTML = '<img src="' + escapeHtml(val) + '" alt="إعلان" class="w-full max-h-28 object-contain mx-auto rounded-xl" />';
+        } else if (val.indexOf('<') !== -1 && val.indexOf('>') !== -1) {
+          el.innerHTML = val;
+        } else {
+          el.innerHTML = '<div class="py-2 px-3 text-xs font-bold">' + escapeHtml(val) + '</div>';
+        }
+        el.classList.remove('hidden');
+      }
+
+      function openPlayerView(match, url) {
+        currentPlayerMatch = match;
+        currentPlayerUrl = url;
+        closeDetailsModal();
+
+        document.getElementById('scheduleView').classList.add('hidden');
+        document.getElementById('playerView').classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        document.getElementById('playerLeagueBadge').textContent = match.league;
+        document.getElementById('playerTimeBadge').textContent = match.time;
+        document.getElementById('playerTeam1Name').textContent = match.team1;
+        document.getElementById('playerTeam2Name').textContent = match.team2;
+        document.getElementById('playerScoreText').textContent = match.score ? match.score : 'VS';
+        document.getElementById('playerStatusBadge').textContent = match.status === 'live' ? (match.statusText || 'مباشر الآن') : (match.status === 'finished' ? 'انتهت' : 'لم تبدأ');
+
+        var pl1 = document.getElementById('playerTeam1Logo');
+        pl1.innerHTML = '';
+        pl1.appendChild(createLogoElement(match.team1, match.logo1, 'w-11 h-11 sm:w-12 sm:h-12'));
+        var pl2 = document.getElementById('playerTeam2Logo');
+        pl2.innerHTML = '';
+        pl2.appendChild(createLogoElement(match.team2, match.logo2, 'w-11 h-11 sm:w-12 sm:h-12'));
+
+        var s = getPlayerSettings();
+        var overlayBar = document.getElementById('playerOverlayBar');
+        var wmEl = document.getElementById('playerWatermarkDisplay');
+        var socEl = document.getElementById('playerSocialLinksDisplay');
+
+        var hasWm = Boolean(s.watermark && s.watermark.trim());
+        wmEl.textContent = hasWm ? s.watermark.trim() : '';
+        wmEl.classList.toggle('hidden', !hasWm);
+
+        var socials = [
+          { url: s.telegram, label: 'تيليجرام', cls: 'bg-sky-500 hover:bg-sky-600' },
+          { url: s.facebook, label: 'فيسبوك', cls: 'bg-blue-600 hover:bg-blue-700' },
+          { url: s.youtube, label: 'يوتيوب', cls: 'bg-red-600 hover:bg-red-700' },
+          { url: s.socialX, label: 'تواصل', cls: 'bg-slate-800 hover:bg-slate-700' }
+        ].filter(function (item) { return item.url && item.url.trim(); });
+
+        socEl.innerHTML = socials.map(function (item) {
+          return '<a href="' + escapeHtml(item.url.trim()) + '" target="_blank" rel="noopener noreferrer" class="' + item.cls + ' text-white text-[10px] sm:text-[11px] font-bold px-2.5 py-1 rounded-full shadow transition">' + item.label + '</a>';
+        }).join('');
+
+        overlayBar.classList.toggle('hidden', !hasWm && socials.length === 0);
+
+        renderAdSlot(document.getElementById('adTopContainer'), s.adTop, 'مساحة إعلان أعلى المشغل (تظهر للأدمن فقط)');
+        renderAdSlot(document.getElementById('adBottomContainer'), s.adBottom, 'مساحة إعلان أسفل المشغل (تظهر للأدمن فقط)');
+
+        var insideWrap = document.getElementById('adInsideWrapper');
+        var insideContent = document.getElementById('adInsideContent');
+        if (s.adInside && s.adInside.trim()) {
+          renderAdSlot(insideContent, s.adInside, '');
+          insideWrap.classList.remove('hidden');
+        } else {
+          insideContent.innerHTML = '';
+          insideWrap.classList.add('hidden');
+        }
+
+        mountStreamMedia(url);
+      }
+
+      function closePlayerView() {
+        destroyMedia();
+        document.getElementById('playerView').classList.add('hidden');
+        document.getElementById('scheduleView').classList.remove('hidden');
+      }
+
+      // -------------------- EVENT BINDINGS --------------------
+      // Restore Admin Mode session
+      try {
+        if (localStorage.getItem(STORAGE_ADMIN_ACTIVE) === '1') {
+          isAdmin = true;
+          document.getElementById('adminBar').classList.remove('hidden');
+        }
+      } catch (e) { /* ignore */ }
+
+      // Date Tabs
+      var tabBtns = document.querySelectorAll('.day-tab');
+      tabBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          currentDay = btn.getAttribute('data-day');
+          tabBtns.forEach(function (b) {
+            var active = b === btn;
+            b.classList.toggle('bg-brandGreen', active);
+            b.classList.toggle('text-white', active);
+            b.classList.toggle('shadow-md', active);
+            b.classList.toggle('text-slate-600', !active);
+          });
+          renderMatches();
+          fetchDayFromEspn(currentDay);
+        });
+      });
+
+      document.getElementById('syncNowBtn').addEventListener('click', function () {
+        countdownSec = 60;
+        fetchDayFromEspn(currentDay);
+        showToast('تمت مزامنة الجدول');
+      });
+
+      // Secret Admin Unlock (5 taps on "ريال 24" OR footer lock icon)
+      function openPinModal() {
+        document.getElementById('pinInput').value = '';
+        var m = document.getElementById('pinModal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+
+      document.getElementById('brandSecretTrigger').addEventListener('click', function () {
+        secretTapCount += 1;
+        if (secretTapTimer) clearTimeout(secretTapTimer);
+        if (secretTapCount >= 5) {
+          secretTapCount = 0;
+          if (!isAdmin) openPinModal();
+        } else {
+          secretTapTimer = setTimeout(function () {
+            secretTapCount = 0;
+          }, 1500);
+        }
+      });
+
+      document.getElementById('footerAdminLockBtn').addEventListener('click', function () {
+        if (!isAdmin) openPinModal();
+        else showToast('وضع الأدمن مفعّل بالفعل');
+      });
+
+      document.getElementById('closePinBtn').addEventListener('click', function () {
+        var m = document.getElementById('pinModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      });
+
+      document.getElementById('pinForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var entered = document.getElementById('pinInput').value.trim();
+        if (entered === getAdminPin()) {
+          document.getElementById('pinModal').classList.add('hidden');
+          document.getElementById('pinModal').classList.remove('flex');
+          setAdminMode(true);
+          showToast('تم تفعيل وضع الأدمن');
+        } else {
+          showToast('الرمز السري غير صحيح');
+        }
+      });
+
+      // Admin Bar Buttons
+      document.getElementById('logoutAdminBtn').addEventListener('click', function () {
+        setAdminMode(false);
+        closeDetailsModal();
+        showToast('تم الخروج من وضع الأدمن');
+      });
+
+      document.getElementById('openChangePinBtn').addEventListener('click', function () {
+        document.getElementById('newPinInput').value = getAdminPin();
+        var m = document.getElementById('changePinModal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      });
+
+      document.getElementById('closeChangePinBtn').addEventListener('click', function () {
+        var m = document.getElementById('changePinModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      });
+
+      document.getElementById('changePinForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var val = document.getElementById('newPinInput').value.trim();
+        if (!val) return;
+        setAdminPin(val);
+        document.getElementById('changePinModal').classList.add('hidden');
+        document.getElementById('changePinModal').classList.remove('flex');
+        showToast('تم تحديث الرمز السري');
+      });
+
+      // Player Settings Modal (Admin)
+      function openSettingsModal() {
+        var s = getPlayerSettings();
+        document.getElementById('settingWatermark').value = s.watermark || '';
+        document.getElementById('settingTelegram').value = s.telegram || '';
+        document.getElementById('settingFacebook').value = s.facebook || '';
+        document.getElementById('settingYoutube').value = s.youtube || '';
+        document.getElementById('settingSocialX').value = s.socialX || '';
+        document.getElementById('settingAdTop').value = s.adTop || '';
+        document.getElementById('settingAdInside').value = s.adInside || '';
+        document.getElementById('settingAdBottom').value = s.adBottom || '';
+        var m = document.getElementById('playerSettingsModal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+
+      function closeSettingsModal() {
+        var m = document.getElementById('playerSettingsModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      }
+
+      document.getElementById('openPlayerSettingsBtn').addEventListener('click', openSettingsModal);
+      document.getElementById('closePlayerSettingsBtn').addEventListener('click', closeSettingsModal);
+      document.getElementById('cancelPlayerSettingsBtn').addEventListener('click', closeSettingsModal);
+      document.getElementById('playerSettingsForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        writeJson(STORAGE_PLAYER_SETTINGS, {
+          watermark: document.getElementById('settingWatermark').value.trim(),
+          telegram: document.getElementById('settingTelegram').value.trim(),
+          facebook: document.getElementById('settingFacebook').value.trim(),
+          youtube: document.getElementById('settingYoutube').value.trim(),
+          socialX: document.getElementById('settingSocialX').value.trim(),
+          adTop: document.getElementById('settingAdTop').value.trim(),
+          adInside: document.getElementById('settingAdInside').value.trim(),
+          adBottom: document.getElementById('settingAdBottom').value.trim()
+        });
+        closeSettingsModal();
+        showToast('تم حفظ إعدادات المشغل والإعلانات');
+        if (currentPlayerMatch && currentPlayerUrl && !document.getElementById('playerView').classList.contains('hidden')) {
+          openPlayerView(currentPlayerMatch, currentPlayerUrl);
+        }
+      });
+
+      // Details Modal Actions
+      document.getElementById('closeDetailsBtn').addEventListener('click', closeDetailsModal);
+      document.getElementById('closeDetailsFooterBtn').addEventListener('click', closeDetailsModal);
+      document.getElementById('detailsModal').addEventListener('click', function (e) {
+        if (e.target.id === 'detailsModal') closeDetailsModal();
+      });
+
+      document.getElementById('openPlayerFromModalBtn').addEventListener('click', function () {
+        var match = findMatchById(selectedMatchId);
+        var url = getSavedStreams()[selectedMatchId] || '';
+        if (match && url) openPlayerView(match, url);
+      });
+
+      document.getElementById('saveAdminStreamBtn').addEventListener('click', function () {
+        if (!isAdmin || !selectedMatchId) return;
+        var val = document.getElementById('adminStreamInput').value.trim();
+        saveStreamForMatch(selectedMatchId, val);
+        renderMatches();
+        var match = findMatchById(selectedMatchId);
+        if (match) openDetailsModal(match, val);
+        showToast('تم حفظ رابط البث بنجاح');
+      });
+
+      document.getElementById('deleteStreamBtn').addEventListener('click', function () {
+        if (!isAdmin || !selectedMatchId) return;
+        saveStreamForMatch(selectedMatchId, '');
+        renderMatches();
+        var match = findMatchById(selectedMatchId);
+        if (match) openDetailsModal(match, '');
+        showToast('تم حذف رابط البث');
+      });
+
+      document.getElementById('copyStreamBtn').addEventListener('click', function () {
+        var url = getSavedStreams()[selectedMatchId] || '';
+        if (!url) return;
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = url;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('تم نسخ الرابط');
+        } catch (e) {
+          showToast('تعذر نسخ الرابط');
+        }
+      });
+
+      // Player View Actions
+      document.getElementById('backToScheduleBtn').addEventListener('click', closePlayerView);
+      document.getElementById('closeInsideAdBtn').addEventListener('click', function () {
+        document.getElementById('adInsideWrapper').classList.add('hidden');
+      });
+      document.getElementById('refreshPlayerBtn').addEventListener('click', function () {
+        if (currentPlayerUrl) {
+          mountStreamMedia(currentPlayerUrl);
+          showToast('تم تحديث البث');
+        }
+      });
+      document.getElementById('fullscreenPlayerBtn').addEventListener('click', function () {
+        var stage = document.getElementById('playerStage');
+        if (stage.requestFullscreen) stage.requestFullscreen();
+        else if (stage.webkitRequestFullscreen) stage.webkitRequestFullscreen();
+      });
+
+      // -------------------- INITIAL BOOT & AUTO-REFRESH --------------------
+      // Render instant fallback matches immediately so screen is NEVER blank
+      renderMatches();
+      // Then automatically sync live fixtures from ESPN
+      fetchDayFromEspn(currentDay);
+
+      setInterval(function () {
+        countdownSec -= 1;
+        if (countdownSec <= 0) {
+          countdownSec = 60;
+          fetchDayFromEspn(currentDay);
+        }
+        var cd = document.getElementById('countdownText');
+        if (cd) cd.textContent = 'تحديث تلقائي خلال: ' + countdownSec + 'ث';
+      }, 1000);
+    });
+  </script>
+</body>
+</html>
+```
