@@ -102,15 +102,36 @@
     .status-pill.live { background: var(--danger-soft); color: var(--danger); }
     .status-pill.post { background: #e2e8f0; color: #334155; }
 
-    .match-top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 8px; }
+    .match-top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 8px; flex-wrap: wrap; }
+    .admin-match-id-tag {
+      background: #0f172a; color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800;
+    }
     .btn-dark {
       border: none; background: var(--dark); color: #fff; padding: 8px 14px;
       border-radius: 12px; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
     }
     .player-card { background: var(--dark); color: #fff; border-radius: 16px; overflow: hidden; margin-bottom: 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2); }
     .player-head { padding: 10px 14px; border-bottom: 1px solid #1e293b; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 13px; font-weight: 700; }
-    .player-stage { width: 100%; aspect-ratio: 16 / 9; background: #000; display: flex; align-items: center; justify-content: center; text-align: center; padding: 14px; }
-    .player-stage video, .player-stage iframe { width: 100%; height: 100%; border: 0; }
+    .player-stage { width: 100%; aspect-ratio: 16 / 9; background: #000; display: flex; align-items: center; justify-content: center; text-align: center; padding: 14px; position: relative; }
+    .player-stage video, .player-stage iframe { width: 100%; height: 100%; border: 0; display: block; }
+
+    /* Player Logo Watermark */
+    .player-watermark {
+      position: absolute;
+      z-index: 15;
+      pointer-events: none;
+      max-width: 110px;
+      max-height: 44px;
+      object-fit: contain;
+      opacity: 0.9;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.65));
+    }
+    .wm-top-right { top: 10px; right: 10px; }
+    .wm-top-left { top: 10px; left: 10px; }
+    .wm-bottom-right { bottom: 12px; right: 10px; }
+    .wm-bottom-left { bottom: 12px; left: 10px; }
+
     .player-foot { padding: 8px 14px; background: #0f172a; display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
     .social-links a { color: #6ee7b7; text-decoration: none; font-weight: 700; margin-left: 10px; }
     .server-btn { border: none; padding: 4px 10px; border-radius: 8px; font-family: inherit; font-size: 11px; font-weight: 700; cursor: pointer; background: #1e293b; color: #e2e8f0; margin-right: 4px; }
@@ -127,9 +148,9 @@
     .pitch-wrapper { display: grid; grid-template-columns: 1fr; gap: 14px; }
     .pitch-header-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 12px; font-weight: 800; color: var(--dark); }
     .pitch-board {
-      position: relative; width: 100%; min-height: 580px; border-radius: 16px; overflow: hidden;
+      position: relative; width: 100%; min-height: 540px; border-radius: 16px; overflow: hidden;
       border: 2px solid rgba(255, 255, 255, 0.75);
-      background: repeating-linear-gradient(to bottom, #1f7a46 0px, #1f7a46 58px, #196a3c 58px, #196a3c 116px);
+      background: repeating-linear-gradient(to bottom, #1f7a46 0px, #1f7a46 54px, #196a3c 54px, #196a3c 108px);
       display: flex; flex-direction: column; justify-content: space-between; padding: 12px 8px;
     }
     .pitch-halfway { position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: rgba(255, 255, 255, 0.55); transform: translateY(-50%); pointer-events: none; }
@@ -139,23 +160,17 @@
     .pitch-box-bottom { bottom: 0; border-bottom: none; }
     .team-half { position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; height: 47%; }
     .pitch-row { display: flex; align-items: center; justify-content: space-evenly; gap: 4px; }
-    .player-token { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 56px; max-width: 84px; text-align: center; }
+    .player-token { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 54px; max-width: 82px; text-align: center; }
     .avatar-circle {
-      position: relative; width: 42px; height: 42px; border-radius: 50%; overflow: hidden;
-      border: 2px solid #fff; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
-      display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800;
+      width: 38px; height: 38px; border-radius: 50%; border: 2px solid #fff;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+      display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800;
     }
     .avatar-circle.home-ring { background: #0f172a; color: #fff; border-color: #34d399; }
     .avatar-circle.away-ring { background: #eab308; color: #0f172a; border-color: #fff; }
-    .avatar-circle img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
-    .jersey-tag {
-      position: absolute; bottom: -2px; left: -2px; background: #0b1420; color: #fff;
-      font-size: 9px; font-weight: 800; padding: 0 4px; border-radius: 999px;
-      border: 1px solid rgba(255,255,255,0.6); line-height: 1.3;
-    }
     .player-label {
       background: rgba(11, 20, 32, 0.86); color: #fff; font-size: 10px; font-weight: 700;
-      padding: 1px 6px; border-radius: 999px; max-width: 86px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      padding: 1px 6px; border-radius: 999px; max-width: 84px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .bench-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     @media (max-width: 560px) { .bench-grid { grid-template-columns: 1fr; } }
@@ -166,7 +181,10 @@
     .footer-inner { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
     .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 14px; }
     .modal-box { background: #fff; border-radius: 16px; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; padding: 16px; }
-    .modal-box input, .modal-box textarea { width: 100%; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font-family: inherit; margin: 4px 0 10px; }
+    .modal-box input, .modal-box select, .modal-box textarea {
+      width: 100%; border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 10px; font-family: inherit; margin: 4px 0 10px; background: #fff;
+    }
     .btn-green { width: 100%; border: none; background: var(--accent); color: #fff; padding: 10px; border-radius: 10px; font-family: inherit; font-weight: 700; cursor: pointer; }
     .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--dark); color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 12px; z-index: 99; }
   </style>
@@ -208,7 +226,10 @@
     <section id="matchView" class="hidden">
       <div class="match-top-bar">
         <button class="btn-dark" id="backToScheduleBtn">→ العودة للجدول</button>
-        <span class="status-pill" id="matchViewStatusBadge"></span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="admin-match-id-tag hidden" id="adminMatchIdBadge"></span>
+          <span class="status-pill" id="matchViewStatusBadge"></span>
+        </div>
       </div>
 
       <div class="player-card">
@@ -280,12 +301,38 @@
         <button id="verifyPinBtn" class="btn-green">دخول</button>
       </div>
       <div id="adminPanelBox" class="hidden" style="font-size:12px;">
+        <label style="font-weight:700;">اختر المباراة من الجدول</label>
+        <select id="adminMatchSelect"></select>
+
         <label style="font-weight:700;">معرّف المباراة</label>
-        <input id="adminMatchId" type="text" placeholder="مثال: 719401" />
-        <label style="font-weight:700;">رابط البث</label>
-        <input id="adminStreamUrl" type="url" placeholder="https://..." />
-        <button id="saveStreamBtn" class="btn-dark" style="width:100%;margin-bottom:12px;">حفظ رابط البث</button>
+        <input id="adminMatchId" type="text" placeholder="يتعبأ تلقائياً عند الاختيار" />
+
+        <label style="font-weight:700;">السيرفر 1 (أساسي - رابط أو iframe)</label>
+        <textarea id="adminStreamUrl1" rows="2" placeholder="https://... أو <iframe src='...'></iframe>"></textarea>
+
+        <label style="font-weight:700;">السيرفر 2 (احتياطي - اختياري)</label>
+        <textarea id="adminStreamUrl2" rows="2" placeholder="https://... أو <iframe src='...'></iframe>"></textarea>
+
+        <label style="font-weight:700;">السيرفر 3 (احتياطي - اختياري)</label>
+        <textarea id="adminStreamUrl3" rows="2" placeholder="https://... أو <iframe src='...'></iframe>"></textarea>
+
+        <div style="display:flex;gap:8px;margin-bottom:12px;">
+          <button id="saveStreamBtn" class="btn-dark" style="flex:1;">حفظ السيرفرات</button>
+          <button id="clearStreamBtn" class="btn-light" type="button">مسح</button>
+        </div>
+
         <hr style="margin:10px 0;border:none;border-top:1px solid #e2e8f0;" />
+        <label style="font-weight:700;">رابط لوغو المشغل (اختياري)</label>
+        <input id="adminPlayerLogoUrl" type="url" placeholder="https://.../logo.png" />
+
+        <label style="font-weight:700;">مكان لوغو المشغل</label>
+        <select id="adminPlayerLogoPos">
+          <option value="wm-top-right">أعلى اليمين</option>
+          <option value="wm-top-left">أعلى اليسار</option>
+          <option value="wm-bottom-right">أسفل اليمين</option>
+          <option value="wm-bottom-left">أسفل اليسار</option>
+        </select>
+
         <label style="font-weight:700;">رابط وسيط البيانات (اختياري)</label>
         <input id="adminPaidApiUrl" type="url" placeholder="https://..." />
         <label style="font-weight:700;">إعلان أعلى الصفحة</label>
@@ -306,6 +353,7 @@
   <script>
     const FIREBASE_DB_URL = 'https://reall24-default-rtdb.firebaseio.com';
     const ADMIN_PIN = '2026';
+    const CACHE_TTL_MS = 180000;
     const LEAGUES = [
       { id: 'eng.1', name: 'الدوري الإنجليزي' },
       { id: 'esp.1', name: 'الدوري الإسباني' },
@@ -318,77 +366,53 @@
       { id: 'egy.1', name: 'الدوري المصري' }
     ];
 
-    const TEAM_AR = {
+    const TEAM_AR = new Map(Object.entries({
       'real madrid': 'ريال مدريد', 'barcelona': 'برشلونة', 'atletico madrid': 'أتلتيكو مدريد',
       'atletico': 'أتلتيكو مدريد', 'rayo vallecano': 'رايو فايكانو', 'vallecano': 'رايو فايكانو',
       'celta vigo': 'سيلتا فيغو', 'celta': 'سيلتا فيغو', 'deportivo alaves': 'ديبورتيفو ألافيس',
       'alaves': 'ديبورتيفو ألافيس', 'getafe': 'خيتافي', 'real valladolid': 'ريال بلد الوليد',
       'valladolid': 'بلد الوليد', 'sevilla': 'إشبيلية', 'real betis': 'ريال بيتيس',
       'real sociedad': 'ريال سوسيداد', 'athletic bilbao': 'أتلتيك بيلباو', 'villarreal': 'فياريال',
-      'valencia': 'فالنسيا', 'osasuna': 'أوساسونا', 'girona': 'جيرونا', 'mallorca': 'مايوركا',
-      'espanyol': 'إسبانيول', 'las palmas': 'لاس بالماس', 'leganes': 'ليغانيس', 'levante': 'ليفانتي',
-      'malaga': 'ملقة', 'granada': 'غرناطة', 'cadiz': 'قادش', 'almeria': 'ألميريا',
-
+      'valencia': 'فالنسيا', 'mallorca': 'مايوركا', 'girona': 'جيرونا',
       'inter': 'إنتر ميلان', 'inter milan': 'إنتر ميلان', 'ac milan': 'ميلان', 'milan': 'ميلان',
       'juventus': 'يوفنتوس', 'napoli': 'نابولي', 'roma': 'روما', 'lazio': 'لاتسيو',
-      'atalanta': 'أتالانتا', 'fiorentina': 'فيورنتينا', 'bologna': 'بولونيا', 'torino': 'تورينو',
-      'como': 'كومو', 'genoa': 'جنوى', 'parma': 'بارما', 'udinese': 'أودينيزي',
-      'cagliari': 'كالياري', 'empoli': 'إمبولي', 'verona': 'هيلاس فيرونا', 'monza': 'مونزا', 'lecce': 'ليتشي',
-
+      'atalanta': 'أتالانتا', 'fiorentina': 'فيورنتينا', 'bologna': 'بولونيا',
       'arsenal': 'أرسنال', 'liverpool': 'ليفربول', 'manchester city': 'مانشستر سيتي', 'man city': 'مانشستر سيتي',
       'manchester united': 'مانشستر يونايتد', 'man utd': 'مانشستر يونايتد', 'chelsea': 'تشيلسي',
       'tottenham': 'توتنهام', 'newcastle': 'نيوكاسل', 'aston villa': 'أستون فيلا', 'brighton': 'برايتون',
-      'everton': 'إيفرتون', 'brentford': 'برينتفورد', 'nottingham forest': 'نوتينغهام فورست', 'nottm forest': 'نوتينغهام فورست',
-      'crystal palace': 'كريستال بالاس', 'c palace': 'كريستال بالاس', 'sunderland': 'سندرلاند', 'ipswich': 'إيبسويتش',
-      'fulham': 'فولهام', 'bournemouth': 'بورنموث', 'wolves': 'وولفرهامبتون', 'wolverhampton': 'وولفرهامبتون',
-      'west ham': 'وست هام', 'leicester': 'ليستر سيتي', 'southampton': 'ساوثهامبتون',
-
+      'everton': 'إيفرتون', 'brentford': 'برينتفورد', 'nottingham forest': 'نوتينغهام فورست',
       'bayern munich': 'بايرن ميونخ', 'borussia dortmund': 'بوروسيا دورتموند', 'dortmund': 'بوروسيا دورتموند',
-      'rb leipzig': 'لايبزيغ', 'bayer leverkusen': 'باير ليفركوزن', 'hamburg': 'هامبورغ', 'elversberg': 'إلفرسبيرغ',
-      'stuttgart': 'شتوتغارت', 'eintracht frankfurt': 'آينتراخت فرانكفورت', 'freiburg': 'فرايبورغ',
-      'wolfsburg': 'فولفسبورغ', 'hoffenheim': 'هوفنهايم', 'mainz': 'ماينز', 'augsburg': 'أوغسبورغ',
+      'rb leipzig': 'لايبزيغ', 'bayer leverkusen': 'باير ليفركوزن', 'hamburg': 'هامبورغ',
       'paris saint-germain': 'باريس سان جيرمان', 'psg': 'باريس سان جيرمان', 'marseille': 'مارسيليا',
-      'lyon': 'ليون', 'monaco': 'موناكو', 'lille': 'ليل', 'nice': 'نيس', 'lens': 'لانس', 'rennes': 'رين',
-
       'al ahly': 'الأهلي', 'zamalek': 'الزمالك', 'pyramids': 'بيراميدز', 'al hilal': 'الهلال السوداني',
-      'mc alger': 'مولودية الجزائر', 'mca': 'مولودية الجزائر', 'cr belouizdad': 'شباب بلوزداد', 'js kabylie': 'شبيبة القبائل',
-      'esperance': 'الترجي التونسي', 'club africain': 'النادي الأفريقي', 'c africain': 'النادي الأفريقي',
-      'etoile du sahel': 'النجم الساحلي', 'as far': 'الجيش الملكي', 'rsb berkane': 'نهضة بركان',
+      'mc alger': 'مولودية الجزائر', 'cr belouizdad': 'شباب بلوزداد', 'esperance': 'الترجي التونسي',
+      'club africain': 'النادي الأفريقي', 'as far': 'الجيش الملكي', 'rsb berkane': 'نهضة بركان',
       'raja casablanca': 'الرجاء الرياضي', 'wydad casablanca': 'الوداد الرياضي', 'mamelodi sundowns': 'ماميلودي صنداونز',
-      'orlando pirates': 'أورلاندو بايرتس', 'young africans': 'يانغ أفريكانز', 'simba': 'سيمبا', 'horoya': 'هورويا',
-      'maghreb': 'المغرب الفاسي', 'al nassr': 'النصر', 'al ittihad': 'الاتحاد', 'al ahli jeddah': 'أهلي جدة'
-    };
+      'young africans': 'يانغ أفريكانز', 'simba': 'سيمبا', 'horoya': 'هورويا'
+    }));
 
     const AFRICA_TEAM_IDS = {
-      'الأهلي': '2044',
-      'الزمالك': '4399',
-      'الترجي التونسي': '4396',
-      'الوداد الرياضي': '4403',
-      'الرجاء الرياضي': '4402',
-      'ماميلودي صنداونز': '4407'
+      'الأهلي': '2044', 'الزمالك': '4399', 'الترجي التونسي': '4396',
+      'الوداد الرياضي': '4403', 'الرجاء الرياضي': '4402', 'ماميلودي صنداونز': '4407'
     };
 
-    let currentDayOffset = 0, countdownSec = 60, activeMatchId = null, activeDetailTab = 'events';
+    let currentDayOffset = 0, countdownSec = 180, activeMatchId = null, activeDetailTab = 'events';
     let allMatchesMap = new Map(), activeSummaryData = null, cloudData = { streams: {}, settings: {} };
-    let hlsInstance = null, pinClicks = 0, pinTimer = null;
+    let hlsInstance = null, pinClicks = 0, pinTimer = null, isAdminLoggedIn = false;
 
     function normalizeKey(str) {
-      return String(str || '')
-        .toLowerCase()
+      return String(str || '').toLowerCase()
         .replace(/\b(fc|sc|ac|afc|cf|club|de|cd|ud|rc|as|ss|bv|sv|real|rcd|sd)\b/g, ' ')
-        .replace(/[^a-z0-9\u0600-\u06ff]+/g, ' ')
-        .trim();
+        .replace(/[^a-z0-9\u0600-\u06ff]+/g, ' ').trim();
     }
 
     function translateTeam(name) {
       const original = String(name || '').trim();
       if (!original) return 'فريق';
       const clean = normalizeKey(original);
-      if (TEAM_AR[clean]) return TEAM_AR[clean];
-      for (const [k, v] of Object.entries(TEAM_AR)) {
-        if (clean === k || (clean.length > 3 && clean.includes(k)) || (k.length > 4 && k.includes(clean))) {
-          return v;
-        }
+      if (TEAM_AR.has(clean)) return TEAM_AR.get(clean);
+      for (const [k, v] of TEAM_AR.entries()) {
+        if (clean.includes(k)) return v;
       }
       return original;
     }
@@ -415,14 +439,63 @@
       const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg;
       document.body.appendChild(el); setTimeout(() => el.remove(), 2500);
     }
+
     function formatDateForEspn(offsetDays) {
       const d = new Date(Date.now() + offsetDays * 86400000);
       return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
     }
+
     function formatKickoffCairo(isoStr) {
       if (!isoStr) return '--:--';
       try { return new Date(isoStr).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Africa/Cairo' }); }
       catch { return '--:--'; }
+    }
+
+    function extractStreamSrc(raw) {
+      const val = String(raw || '').trim();
+      if (!val) return '';
+      const m = val.match(/src=["']([^"']+)["']/i);
+      return m ? m[1].trim() : val;
+    }
+
+    function normalizeMatchServers(entry) {
+      const list = [];
+      if (typeof entry === 'string') {
+        const u = extractStreamSrc(entry);
+        if (u) list.push({ name: 'سيرفر 1', url: u });
+      } else if (entry && typeof entry === 'object') {
+        const ordered = [entry.s1, entry.s2, entry.s3].filter(Boolean);
+        const values = ordered.length ? ordered : Object.values(entry);
+        values.forEach((raw, idx) => {
+          const u = extractStreamSrc(raw);
+          if (u) list.push({ name: `سيرفر ${idx + 1}`, url: u });
+        });
+      }
+      return list;
+    }
+
+    function fillAdminStreamInputs(matchId) {
+      const entry = cloudData.streams && cloudData.streams[String(matchId)];
+      let s1 = '', s2 = '', s3 = '';
+      if (typeof entry === 'string') s1 = entry;
+      else if (entry && typeof entry === 'object') {
+        s1 = entry.s1 || '';
+        s2 = entry.s2 || '';
+        s3 = entry.s3 || '';
+      }
+      document.getElementById('adminStreamUrl1').value = s1;
+      document.getElementById('adminStreamUrl2').value = s2;
+      document.getElementById('adminStreamUrl3').value = s3;
+    }
+
+    function updateAdminMatchBadge() {
+      const badge = document.getElementById('adminMatchIdBadge');
+      if (isAdminLoggedIn && activeMatchId) {
+        badge.textContent = `معرّف: ${activeMatchId}`;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
     }
 
     async function fetchCloudData() {
@@ -431,7 +504,9 @@
         if (!res.ok) return;
         const data = await res.json();
         if (data && typeof data === 'object') {
-          cloudData.streams = data.streams || {}; cloudData.settings = data.settings || {}; applySettingsUI();
+          cloudData.streams = data.streams || {};
+          cloudData.settings = data.settings || {};
+          applySettingsUI();
         }
       } catch {}
     }
@@ -448,27 +523,26 @@
       if (s.facebook) links.push(`<a href="${s.facebook}" target="_blank">فيسبوك</a>`);
       if (s.youtube) links.push(`<a href="${s.youtube}" target="_blank">يوتيوب</a>`);
       document.getElementById('socialLinksBar').innerHTML = links.join(' ');
+      renderPlayerWatermark();
     }
 
-    async function fetchPaidProxyMatches(dateStr) {
-      const proxy = (cloudData.settings && cloudData.settings.paidApiUrl || '').trim();
-      if (!proxy) return null;
-      try {
-        const sep = proxy.includes('?') ? '&' : '?';
-        const res = await fetch(`${proxy}${sep}date=${encodeURIComponent(dateStr)}`, { cache: 'no-store' });
-        if (!res.ok) return null;
-        const data = await res.json();
-        if (!Array.isArray(data.matches) || !data.matches.length) return null;
-        return data.matches.map(m => {
-          const homeName = translateTeam(m.homeName || 'الفريق الأول'), awayName = translateTeam(m.awayName || 'الفريق الثاني');
-          return {
-            id: String(m.id), leagueId: String(m.leagueId || 'paid'), leagueName: m.leagueName || 'بطولة',
-            kickoff: m.kickoff || formatKickoffCairo(m.date), state: m.state || 'pre', statusLabel: m.statusLabel || 'لم تبدأ',
-            homeName, homeLogo: resolveLogo(m.homeLogo, homeName, m.homeId), homeScore: m.homeScore ?? '',
-            awayName, awayLogo: resolveLogo(m.awayLogo, awayName, m.awayId), awayScore: m.awayScore ?? ''
-          };
-        });
-      } catch { return null; }
+    function renderPlayerWatermark() {
+      const stage = document.getElementById('playerStage');
+      if (!stage) return;
+      const existing = stage.querySelector('.player-watermark');
+      if (existing) existing.remove();
+
+      const s = cloudData.settings || {};
+      const logoUrl = (s.playerLogoUrl || '').trim();
+      if (!logoUrl) return;
+
+      const posClass = s.playerLogoPos || 'wm-top-right';
+      const img = document.createElement('img');
+      img.className = `player-watermark ${posClass}`;
+      img.src = logoUrl;
+      img.alt = 'شعار المشغل';
+      img.onerror = () => img.remove();
+      stage.appendChild(img);
     }
 
     async function fetchLeagueDay(league, dateStr) {
@@ -494,27 +568,44 @@
       } catch { return []; }
     }
 
-    async function syncSchedule() {
+    async function syncSchedule(force = false) {
       const dateStr = formatDateForEspn(currentDayOffset);
+      const cacheKey = `reall24_sched_${dateStr}`;
+      if (!force) {
+        try {
+          const cached = JSON.parse(sessionStorage.getItem(cacheKey) || 'null');
+          if (cached && Date.now() - cached.ts < CACHE_TTL_MS && Array.isArray(cached.grouped)) {
+            allMatchesMap.clear();
+            cached.grouped.forEach(g => g.matches.forEach(m => allMatchesMap.set(m.id, m)));
+            document.getElementById('matchesCountText').textContent = `عدد المباريات: ${allMatchesMap.size}`;
+            renderSchedule(cached.grouped);
+            countdownSec = 180;
+            return;
+          }
+        } catch {}
+      }
+
+      const results = await Promise.all(LEAGUES.map(l => fetchLeagueDay(l, dateStr)));
       allMatchesMap.clear();
       const grouped = [];
-      const paidMatches = await fetchPaidProxyMatches(dateStr);
-      if (paidMatches) {
-        const mapByLeague = new Map();
-        paidMatches.forEach(m => { allMatchesMap.set(m.id, m); if (!mapByLeague.has(m.leagueName)) mapByLeague.set(m.leagueName, []); mapByLeague.get(m.leagueName).push(m); });
-        mapByLeague.forEach((matches, leagueName) => grouped.push({ league: { name: leagueName }, matches }));
-      } else {
-        const results = await Promise.all(LEAGUES.map(l => fetchLeagueDay(l, dateStr)));
-        LEAGUES.forEach((league, idx) => { const matches = results[idx] || []; matches.forEach(m => allMatchesMap.set(m.id, m)); if (matches.length) grouped.push({ league, matches }); });
-      }
+      LEAGUES.forEach((league, idx) => {
+        const matches = results[idx] || [];
+        matches.forEach(m => allMatchesMap.set(m.id, m));
+        if (matches.length) grouped.push({ league, matches });
+      });
+
+      try { sessionStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), grouped })); } catch {}
       document.getElementById('matchesCountText').textContent = `عدد المباريات: ${allMatchesMap.size}`;
       renderSchedule(grouped);
-      countdownSec = 60;
+      countdownSec = 180;
     }
 
     function renderSchedule(grouped) {
       const container = document.getElementById('leaguesContainer');
-      if (!grouped.length) { container.innerHTML = `<div class="panel" style="text-align:center;color:#64748b;padding:28px;">لا توجد مباريات في البطولات المختارة لهذا اليوم.</div>`; return; }
+      if (!grouped.length) {
+        container.innerHTML = `<div class="panel" style="text-align:center;color:#64748b;padding:28px;">لا توجد مباريات في البطولات المختارة لهذا اليوم.</div>`;
+        return;
+      }
       container.innerHTML = grouped.map(({ league, matches }) => `
         <div class="league-box">
           <div class="league-head"><span>${league.name}</span><span class="league-count">${matches.length} ${matches.length === 1 ? 'مباراة' : 'مباريات'}</span></div>
@@ -538,18 +629,37 @@
       `).join('');
     }
 
-    function mountPlayer(url) {
+    function mountPlayer(rawUrl) {
       const stage = document.getElementById('playerStage');
       if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
-      if (!url) { stage.innerHTML = `<div><p style="color:#34d399;font-weight:700;margin-bottom:4px;">لا يوجد بث مباشر مضاف لهذه المباراة حالياً</p><p style="color:#cbd5e1;font-size:12px;">تابع تفاصيل المباراة والتشكيلات والإحصائيات بالأسفل.</p></div>`; return; }
+      const url = extractStreamSrc(rawUrl);
+      if (!url) {
+        stage.innerHTML = `<div><p style="color:#34d399;font-weight:700;margin-bottom:4px;">لا يوجد بث مباشر مضاف لهذه المباراة حالياً</p><p style="color:#cbd5e1;font-size:12px;">تابع تفاصيل المباراة والتشكيلات والإحصائيات بالأسفل.</p></div>`;
+        renderPlayerWatermark();
+        return;
+      }
       const lower = url.toLowerCase();
       if (lower.includes('.m3u8')) {
         stage.innerHTML = `<video id="hlsVideo" controls autoplay playsinline></video>`;
         const v = document.getElementById('hlsVideo');
         if (window.Hls && Hls.isSupported()) { hlsInstance = new Hls(); hlsInstance.loadSource(url); hlsInstance.attachMedia(v); }
         else if (v.canPlayType('application/vnd.apple.mpegurl')) v.src = url;
-      } else if (lower.includes('.mp4')) { stage.innerHTML = `<video src="${url}" controls autoplay playsinline></video>`; }
-      else { stage.innerHTML = `<iframe src="${url}" allowfullscreen allow="autoplay; encrypted-media"></iframe>`; }
+      } else if (lower.includes('.mp4')) {
+        stage.innerHTML = `<video src="${url}" controls autoplay playsinline></video>`;
+      } else {
+        stage.innerHTML = `<iframe src="${url}" allowfullscreen allow="autoplay; encrypted-media; fullscreen" referrerpolicy="no-referrer"></iframe>`;
+      }
+      renderPlayerWatermark();
+    }
+
+    function selectServer(index) {
+      const servers = normalizeMatchServers(cloudData.streams && cloudData.streams[String(activeMatchId)]);
+      const chosen = servers[index];
+      if (!chosen) return;
+      document.querySelectorAll('#serverButtons .server-btn').forEach((btn, i) => {
+        btn.classList.toggle('active', i === index);
+      });
+      mountPlayer(chosen.url);
     }
 
     async function openMatch(id) {
@@ -559,6 +669,7 @@
       document.getElementById('scheduleView').classList.add('hidden');
       document.getElementById('matchView').classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      updateAdminMatchBadge();
 
       document.getElementById('playerMatchTitle').textContent = `${m.homeName} × ${m.awayName}`;
       document.getElementById('matchViewStatusBadge').textContent = m.statusLabel;
@@ -575,14 +686,10 @@
       document.getElementById('detailScore').textContent = (m.state === 'in' || m.state === 'post') ? `${m.homeScore} - ${m.awayScore}` : 'ضد';
       document.getElementById('detailStatusText').textContent = m.statusLabel;
 
-      const entry = cloudData.streams && cloudData.streams[m.id];
-      const servers = [];
-      if (typeof entry === 'string' && entry) servers.push({ name: 'سيرفر 1', url: entry });
-      else if (entry && typeof entry === 'object') Object.values(entry).forEach((u, i) => { if (u) servers.push({ name: `سيرفر ${i + 1}`, url: u }); });
-
+      const servers = normalizeMatchServers(cloudData.streams && cloudData.streams[m.id]);
       const sb = document.getElementById('serverButtons');
       if (servers.length) {
-        sb.innerHTML = servers.map((s, i) => `<button class="server-btn ${i === 0 ? 'active' : ''}" onclick="mountPlayer('${s.url.replace(/'/g, "\\'")}')">${s.name}</button>`).join('');
+        sb.innerHTML = servers.map((s, i) => `<button class="server-btn ${i === 0 ? 'active' : ''}" onclick="selectServer(${i})">${s.name}</button>`).join('');
         mountPlayer(servers[0].url);
       } else { sb.innerHTML = ''; mountPlayer(''); }
 
@@ -600,27 +707,15 @@
       document.querySelectorAll('.detail-tab').forEach(b => b.classList.toggle('active', b.dataset.dtab === tab));
     }
 
-    function getPlayerPhoto(ath) {
-      if (!ath) return '';
-      if (ath.head && ath.head.href) return ath.head.href;
-      if (ath.id) return `https://a.espncdn.com/combiner/i?img=/i/headshots/soccer/players/full/${ath.id}.png&w=96&h=96`;
-      return '';
-    }
-
     function splitIntoLines(players, formationStr, isAway) {
       const starters = players.slice(0, 11);
       if (!starters.length) return [];
-      const gk = starters[0];
-      const outfield = starters.slice(1);
+      const gk = starters[0], outfield = starters.slice(1);
       const parts = (formationStr || '').split('-').map(n => parseInt(n, 10)).filter(n => !isNaN(n) && n > 0);
       let lines = [];
       if (parts.length >= 2) {
         let cursor = 0;
-        parts.forEach(count => {
-          const chunk = outfield.slice(cursor, cursor + count);
-          if (chunk.length) lines.push(chunk);
-          cursor += count;
-        });
+        parts.forEach(count => { const chunk = outfield.slice(cursor, cursor + count); if (chunk.length) lines.push(chunk); cursor += count; });
         if (cursor < outfield.length) lines.push(outfield.slice(cursor));
         lines.unshift([gk]);
       } else {
@@ -635,23 +730,15 @@
       const rawName = ath.shortName || ath.displayName || 'لاعب';
       const lastName = rawName.split(' ').slice(-1)[0];
       const isGk = String((p.position && p.position.abbreviation) || (ath.position && ath.position.abbreviation) || '').toUpperCase() === 'G';
-      const photo = getPlayerPhoto(ath);
-      const symbol = isGk ? '🧤' : '⚽';
-
       return `
         <div class="player-token">
-          <div class="avatar-circle ${ringClass}">
-            ${photo ? `<img src="${photo}" alt="" onerror="this.remove();this.parentNode.insertAdjacentHTML('afterbegin','<span>${symbol}</span>');" />` : `<span>${symbol}</span>`}
-            ${num ? `<span class="jersey-tag">${num}</span>` : ''}
-          </div>
+          <div class="avatar-circle ${ringClass}">${isGk ? '🧤' : (num || '⚽')}</div>
           <div class="player-label">${lastName}</div>
         </div>`;
     }
 
     function renderPitchLineups(rosters) {
-      if (!Array.isArray(rosters) || !rosters.length) {
-        return '<p style="text-align:center;color:#64748b;padding:14px;">التشكيلات الرسمية لم تُعلن بعد.</p>';
-      }
+      if (!Array.isArray(rosters) || !rosters.length) return '<p style="text-align:center;color:#64748b;padding:14px;">التشكيلات الرسمية لم تُعلن بعد.</p>';
       const home = rosters[0] || {}, away = rosters[1] || {};
       const homeRoster = home.roster || [], awayRoster = away.roster || [];
       const homeLines = splitIntoLines(homeRoster, home.formation, false);
@@ -666,26 +753,13 @@
             <span>${homeTitle} (${home.formation || '4-3-3'}) — أسفل</span>
           </div>
           <div class="pitch-board">
-            <div class="pitch-box-top"></div>
-            <div class="pitch-halfway"></div>
-            <div class="pitch-circle"></div>
-            <div class="pitch-box-bottom"></div>
-            <div class="team-half">
-              ${awayLines.map(line => `<div class="pitch-row">${line.map(p => renderPlayerToken(p, 'away-ring')).join('')}</div>`).join('')}
-            </div>
-            <div class="team-half">
-              ${homeLines.map(line => `<div class="pitch-row">${line.map(p => renderPlayerToken(p, 'home-ring')).join('')}</div>`).join('')}
-            </div>
+            <div class="pitch-box-top"></div><div class="pitch-halfway"></div><div class="pitch-circle"></div><div class="pitch-box-bottom"></div>
+            <div class="team-half">${awayLines.map(line => `<div class="pitch-row">${line.map(p => renderPlayerToken(p, 'away-ring')).join('')}</div>`).join('')}</div>
+            <div class="team-half">${homeLines.map(line => `<div class="pitch-row">${line.map(p => renderPlayerToken(p, 'home-ring')).join('')}</div>`).join('')}</div>
           </div>
           <div class="bench-grid">
-            <div class="bench-card">
-              <strong>بدلاء ${homeTitle}</strong>
-              <ul>${homeRoster.slice(11).length ? homeRoster.slice(11).map(p => `<li>${(p.athlete && p.athlete.displayName) || 'لاعب'}</li>`).join('') : '<li>غير متاح</li>'}</ul>
-            </div>
-            <div class="bench-card">
-              <strong>بدلاء ${awayTitle}</strong>
-              <ul>${awayRoster.slice(11).length ? awayRoster.slice(11).map(p => `<li>${(p.athlete && p.athlete.displayName) || 'لاعب'}</li>`).join('') : '<li>غير متاح</li>'}</ul>
-            </div>
+            <div class="bench-card"><strong>بدلاء ${homeTitle}</strong><ul>${homeRoster.slice(11).map(p => `<li>${(p.athlete && p.athlete.displayName) || 'لاعب'}</li>`).join('') || '<li>غير متاح</li>'}</ul></div>
+            <div class="bench-card"><strong>بدلاء ${awayTitle}</strong><ul>${awayRoster.slice(11).map(p => `<li>${(p.athlete && p.athlete.displayName) || 'لاعب'}</li>`).join('') || '<li>غير متاح</li>'}</ul></div>
           </div>
         </div>`;
     }
@@ -696,8 +770,7 @@
       if (!data) { box.innerHTML = '<p style="text-align:center;color:#64748b;padding:14px;">التفاصيل غير متاحة حالياً لهذا اللقاء.</p>'; return; }
       if (activeDetailTab === 'events') {
         const events = data.keyEvents || [];
-        if (!events.length) { box.innerHTML = '<p style="text-align:center;color:#64748b;padding:14px;">لا توجد أحداث مسجلة بعد.</p>'; return; }
-        box.innerHTML = events.map(ev => `<div class="event-row"><strong style="color:#059669;">${(ev.clock && ev.clock.displayValue) || ''}</strong><span>${ev.text || 'حدث'}</span></div>`).join('');
+        box.innerHTML = events.length ? events.map(ev => `<div class="event-row"><strong style="color:#059669;">${(ev.clock && ev.clock.displayValue) || ''}</strong><span>${ev.text || 'حدث'}</span></div>`).join('') : '<p style="text-align:center;color:#64748b;padding:14px;">لا توجد أحداث مسجلة بعد.</p>';
       } else if (activeDetailTab === 'lineups') {
         box.innerHTML = renderPitchLineups(data.rosters);
       } else {
@@ -708,12 +781,40 @@
       }
     }
 
+    function populateAdminMatchSelect() {
+      const sel = document.getElementById('adminMatchSelect');
+      const idInput = document.getElementById('adminMatchId');
+      const entries = Array.from(allMatchesMap.values());
+      sel.innerHTML = '<option value="">-- اختر مباراة لتعبئة المعرّف --</option>' +
+        entries.map(m => `<option value="${m.id}">${m.homeName} × ${m.awayName} (${m.kickoff}) — #${m.id}</option>`).join('');
+      const targetId = activeMatchId || idInput.value.trim();
+      if (targetId && allMatchesMap.has(String(targetId))) {
+        sel.value = String(targetId);
+        idInput.value = String(targetId);
+        fillAdminStreamInputs(targetId);
+      } else {
+        fillAdminStreamInputs('');
+      }
+    }
+
+    document.getElementById('adminMatchSelect').addEventListener('change', (e) => {
+      if (!e.target.value) return;
+      document.getElementById('adminMatchId').value = e.target.value;
+      fillAdminStreamInputs(e.target.value);
+    });
+
+    document.getElementById('clearStreamBtn').addEventListener('click', () => {
+      ['adminStreamUrl1', 'adminStreamUrl2', 'adminStreamUrl3'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+    });
+
     document.querySelectorAll('.day-tab').forEach(btn => btn.addEventListener('click', () => {
       currentDayOffset = Number(btn.dataset.day);
       document.querySelectorAll('.day-tab').forEach(b => b.classList.toggle('active', b === btn));
-      syncSchedule();
+      syncSchedule(false);
     }));
-    document.getElementById('manualSyncBtn').addEventListener('click', syncSchedule);
+    document.getElementById('manualSyncBtn').addEventListener('click', () => syncSchedule(true));
     document.getElementById('backToScheduleBtn').addEventListener('click', () => {
       if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
       document.getElementById('matchView').classList.add('hidden');
@@ -727,17 +828,27 @@
       if (pinClicks >= 5) {
         pinClicks = 0;
         document.getElementById('adminModal').classList.remove('hidden');
-        document.getElementById('adminPinBox').classList.remove('hidden');
-        document.getElementById('adminPanelBox').classList.add('hidden');
+        document.getElementById('adminPinBox').classList.toggle('hidden', isAdminLoggedIn);
+        document.getElementById('adminPanelBox').classList.toggle('hidden', !isAdminLoggedIn);
         document.getElementById('adminPinInput').value = '';
+        if (isAdminLoggedIn) {
+          const s = cloudData.settings || {};
+          document.getElementById('adminPlayerLogoUrl').value = s.playerLogoUrl || '';
+          document.getElementById('adminPlayerLogoPos').value = s.playerLogoPos || 'wm-top-right';
+          populateAdminMatchSelect();
+        }
       }
     });
     document.getElementById('closeAdminBtn').addEventListener('click', () => document.getElementById('adminModal').classList.add('hidden'));
     document.getElementById('verifyPinBtn').addEventListener('click', () => {
       if (document.getElementById('adminPinInput').value.trim() !== ADMIN_PIN) return showToast('رمز الدخول غير صحيح');
+      isAdminLoggedIn = true;
+      updateAdminMatchBadge();
       document.getElementById('adminPinBox').classList.add('hidden');
       document.getElementById('adminPanelBox').classList.remove('hidden');
       const s = cloudData.settings || {};
+      document.getElementById('adminPlayerLogoUrl').value = s.playerLogoUrl || '';
+      document.getElementById('adminPlayerLogoPos').value = s.playerLogoPos || 'wm-top-right';
       document.getElementById('adminPaidApiUrl').value = s.paidApiUrl || '';
       document.getElementById('adminAdTop').value = s.adTop || '';
       document.getElementById('adminAdInside').value = s.adInside || '';
@@ -745,19 +856,38 @@
       document.getElementById('adminSocialTelegram').value = s.telegram || '';
       document.getElementById('adminSocialFacebook').value = s.facebook || '';
       document.getElementById('adminSocialYoutube').value = s.youtube || '';
+      populateAdminMatchSelect();
     });
+
     document.getElementById('saveStreamBtn').addEventListener('click', async () => {
       const id = document.getElementById('adminMatchId').value.trim();
-      const url = document.getElementById('adminStreamUrl').value.trim();
-      if (!id || !url) return showToast('أدخل معرّف المباراة ورابط البث');
+      if (!id) return showToast('اختر المباراة أولاً');
+      const s1 = extractStreamSrc(document.getElementById('adminStreamUrl1').value);
+      const s2 = extractStreamSrc(document.getElementById('adminStreamUrl2').value);
+      const s3 = extractStreamSrc(document.getElementById('adminStreamUrl3').value);
+      const payload = {};
+      if (s1) payload.s1 = s1;
+      if (s2) payload.s2 = s2;
+      if (s3) payload.s3 = s3;
       try {
-        const res = await fetch(`${FIREBASE_DB_URL}/streams/${encodeURIComponent(id)}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(url) });
+        const method = Object.keys(payload).length ? 'PUT' : 'DELETE';
+        const res = await fetch(`${FIREBASE_DB_URL}/streams/${encodeURIComponent(id)}.json`, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: method === 'PUT' ? JSON.stringify(payload) : undefined
+        });
         if (!res.ok) throw new Error();
-        cloudData.streams[id] = url; showToast('تم حفظ رابط البث بنجاح');
+        if (method === 'PUT') cloudData.streams[id] = payload;
+        else delete cloudData.streams[id];
+        showToast('تم حفظ السيرفرات بنجاح');
+        if (activeMatchId === id) openMatch(id);
       } catch { showToast('تعذر الحفظ'); }
     });
+
     document.getElementById('saveSettingsBtn').addEventListener('click', async () => {
       const settings = {
+        playerLogoUrl: document.getElementById('adminPlayerLogoUrl').value.trim(),
+        playerLogoPos: document.getElementById('adminPlayerLogoPos').value,
         paidApiUrl: document.getElementById('adminPaidApiUrl').value.trim(),
         adTop: document.getElementById('adminAdTop').value,
         adInside: document.getElementById('adminAdInside').value,
@@ -767,18 +897,20 @@
         youtube: document.getElementById('adminSocialYoutube').value.trim()
       };
       try {
-        const res = await fetch(`${FIREBASE_DB_URL}/settings.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(settings) });
+        const res = await fetch(`${FIREBASE_DB_URL}/settings.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(settings)
+        });
         if (!res.ok) throw new Error();
-        cloudData.settings = settings; applySettingsUI(); syncSchedule(); showToast('تم حفظ الإعدادات والإعلانات');
+        cloudData.settings = settings;
+        applySettingsUI();
+        showToast('تم حفظ الإعدادات والإعلانات');
       } catch { showToast('تعذر حفظ الإعدادات'); }
     });
 
-    setInterval(() => {
-      countdownSec--;
-      if (countdownSec <= 0) syncSchedule();
-    }, 1000);
-
-    (async () => { await fetchCloudData(); await syncSchedule(); })();
+    setInterval(() => { countdownSec--; if (countdownSec <= 0) syncSchedule(false); }, 1000);
+    (async () => { await fetchCloudData(); await syncSchedule(false); })();
   </script>
 </body>
 </html>
